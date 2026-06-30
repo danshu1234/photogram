@@ -1,6 +1,6 @@
 'use client'
 
-import React, { FC, useState, memo, useEffect } from "react"
+import React, { FC, useState, memo, useEffect, RefObject } from "react"
 import { Message } from "@/app/Chat"
 import ImgList from "./ImgList"
 import ShareBtn from "./ShareBtn"
@@ -30,6 +30,8 @@ interface MessDisplayProps{
     scrollToMessage: Function;
     deleteMess: string[] | null;
     setDeleteMess: Function;
+    messageRef: RefObject<HTMLDivElement | null>;
+    participantsChat: string[] | null;
 }
 
 const MessDisplay: FC <MessDisplayProps> = (props) => {
@@ -297,6 +299,11 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
                             })}
                         </ul>
                     </div>
+                } else if (item.typeMess === 'call') {
+                    showMess = <div>
+                        <p>Звонок</p>
+                        <p>{item.text}</p>
+                    </div>
                 }
 
                 let readStaus;
@@ -313,44 +320,48 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
 
                 return (
                     <Element name={item.id} key={index} className={messageClass} onClick={(e) => {
-                        if (props.deleteMess === null) {
-                            e.stopPropagation()
-                            if (item.controls === false) {
-                                openMessControls(item.id)
-                            } else {
-                                if (props.messages) {
-                                    const newMessages = props.messages.map(el => {
-                                        return {
-                                            ...el,
-                                            controls: false,
-                                        }
-                                    })
-                                    props.setMessages(newMessages)
+                        if (item.typeMess !== 'call') {
+                            if (props.deleteMess === null) {
+                                e.stopPropagation()
+                                if (item.controls === false) {
+                                    openMessControls(item.id)
+                                } else {
+                                    if (props.messages) {
+                                        const newMessages = props.messages.map(el => {
+                                            return {
+                                                ...el,
+                                                controls: false,
+                                            }
+                                        })
+                                        props.setMessages(newMessages)
+                                    }
                                 }
                             }
                         }
                     }}
                     onContextMenu={(event: React.MouseEvent) => {
-                        event.preventDefault()
-                        if (props.messages) {
-                            const newMessages = props.messages.map(el => {
-                                if (el.id === item.id) {
-                                    return {
-                                        ...el,
-                                        emojies: true,
+                        if (item.typeMess !== 'call') {
+                            event.preventDefault()
+                            if (props.messages) {
+                                const newMessages = props.messages.map(el => {
+                                    if (el.id === item.id) {
+                                        return {
+                                            ...el,
+                                            emojies: true,
+                                        }
+                                    } else {
+                                        return {
+                                            ...el,
+                                            emojies: false,
+                                        }
                                     }
-                                } else {
-                                    return {
-                                        ...el,
-                                        emojies: false,
-                                    }
-                                }
-                            })
-                            props.setMessages(newMessages)
+                                })
+                                props.setMessages(newMessages)
+                            }
                         }
                     }}
                     >
-                        <div className="message-content">
+                        <div className="message-content" ref={props.messageRef}>
                             {dateShow}
                             {(item.typeMess === 'vote' && item.allUserVotes?.includes(props.trueEmail)) ? <p onClick={(async(event: React.MouseEvent) => {
                                 event.stopPropagation()
@@ -408,7 +419,7 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
                                                         console.log('HERE')
                                                         setImgBig(findPhoto.photo)
                                                     } else {
-                                                        const bigPhoto = await fetch('http://localhost:4000/users-controller/big/photos', {
+                                                        const bigPhoto = await fetch('http://localhost:4000/chats-controller/big/photos', {
                                                             method: "POST",
                                                             headers: {
                                                                 'Content-Type': 'application/json', 
@@ -431,7 +442,7 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
                                                 <img src='/images/free-icon-graduation-pictures-8924667.png' width={80} height={80} onClick={async(event: React.MouseEvent) => {
                                                     event.stopPropagation()
                                                     const messId = item.id
-                                                    const previewPhoto = await fetch('http://localhost:4000/users-controller/preview/photo', {
+                                                    const previewPhoto = await fetch('http://localhost:4000/chats-controller/preview/photo', {
                                                         method: "POST",
                                                         headers: {
                                                             'Content-Type': 'application/json', 
@@ -527,12 +538,32 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
                                         <button className="control-btn delete-btn" onClick={async() => {
                                             const messId = [item.id]
                                             const readStatus = item.read
-                                            const deleteMess = await fetch('http://localhost:4000/users-controller/delete/mess', {
+                                            let unreadMess: any = []
+                                            if (props.participantsChat) {
+                                                unreadMess = props.participantsChat.map(element => {
+                                                    const findMess = props.messages?.find(message => message.id === messId[0])
+                                                    if (findMess) {
+                                                        const findParticip = findMess.read.find(el => el.user === element)
+                                                        if (findParticip?.read === false) {
+                                                            return {
+                                                                user: element,
+                                                                unreadCount: 1,
+                                                            }
+                                                        } else {
+                                                            return {
+                                                                user: element,
+                                                                unreadCount: 0,
+                                                            }
+                                                        }
+                                                    }
+                                                })
+                                            }
+                                            const deleteMess = await fetch('http://localhost:4000/chats-controller/delete/mess', {
                                                 method: "PATCH",
                                                 headers: {
                                                     'Content-Type': 'application/json',
                                                 },
-                                                body: JSON.stringify({ trueParamEmail, messId, readStatus }),
+                                                body: JSON.stringify({ trueParamEmail, messId, unreadMess }),
                                                 credentials: 'include',
                                             })
                                             const resultDelete = await deleteMess.text()

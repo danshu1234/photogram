@@ -4,7 +4,6 @@ import { SendPhoto } from "./page"
 
 const buildFormData = (imageBase64: SendPhoto[], videoFile: {file: File, type: string} | null, trueEmail: string, files: File[], inputMess: string | EncryptMess[], formattedDate: string, type: string, messId: string, trueParamEmail: string, answMess: AnsMess | null, videoId: string, file?: File, fileName?: string, resultTextForMe?: string | EncryptMess[], previewVideo?: string) => {
     const formData = new FormData()
-    console.log(inputMess)
     if (imageBase64.length !== 0) {
         for (let item of imageBase64) {
             formData.append('photo', item.file)
@@ -19,11 +18,12 @@ const buildFormData = (imageBase64: SendPhoto[], videoFile: {file: File, type: s
         if (type !== 'voice') {
             formData.append('text', JSON.stringify(inputMess))
         } else if (type === 'voice' && typeof inputMess === 'string') {
-            formData.append('text', inputMess)
+            console.log(inputMess)
+            formData.append('text', JSON.stringify(inputMess))
         }
     } else {
         if (type === 'video' && videoFile) {
-            formData.append('text', videoFile.file.name)
+            formData.append('text', JSON.stringify(videoFile.file.name))
         }
     }
     if (previewVideo) {

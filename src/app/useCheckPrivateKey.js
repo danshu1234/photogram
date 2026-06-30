@@ -17,7 +17,7 @@ const useCheckPrivateKey = () => {
             const keyPair = generateKeyPair()
             const privateKey = keyPair.privateKey
             const publicKey = keyPair.publicKey
-            const addKey = await fetch('http://localhost:4000/users-controller/add/public/key', {
+            const addKey = await fetch('http://localhost:4000/chats-controller/add/public/key', {
                 method: "PATCH",
                 headers: {
                     'Content-Type': 'application/json',

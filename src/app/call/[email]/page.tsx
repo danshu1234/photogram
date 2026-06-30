@@ -1,17 +1,30 @@
 'use client'
 
+import CallEnd from "@/app/CallEnd"
 import useGetEmail from "@/app/useGetEmail"
 import useGetTrueParamEmail from "@/app/useGetTrueParamEmail"
 import { useParams } from "next/navigation"
-import Peer, { type Peer as PeerType } from 'peerjs'
+import Peer, { DataConnection, type Peer as PeerType } from 'peerjs'
 import { FC, useState, useEffect, useRef } from "react"
+import Timer from "@/app/Timer"
+import sendMess from "@/app/chats/[email]/sendMess"
+import getTrueParamEmail from "@/app/getTrueParamEmail"
 
 const CallPage: FC = () => {
 
+    const connectionPeer = useRef <DataConnection | null> (null)
+
+    const actSeconds = useRef <number> (0)
+    const actTrueEmail = useRef <string> ('')
+
+    const { trueEmail } = useGetEmail()
     const { trueParamEmail } = useGetTrueParamEmail()
 
     const params = useParams()
 
+    const [connState, setConnState] = useState <string> ('')
+    const [disconnect, setDisconnect] = useState <boolean> (false)
+    const [seconds, setSeconds] = useState <number> (0)
     const [peerId, setPeerId] = useState <string> ('')
     const [friendPeer, setFriendPeer] = useState <string> ('')
     const [callStatus, setCallStatus] = useState <string> ('')
@@ -20,11 +33,23 @@ const CallPage: FC = () => {
 
     let mainShow;
 
+    const callMess = async () => {
+        if (typeof params.email === 'string') {
+            const trueParamEmail = getTrueParamEmail(params.email)
+            const resultTimeCall = `${Math.floor(actSeconds.current / 3600)}ч. ${Math.floor(actSeconds.current / 60)}мин. ${60 - ((Math.ceil(actSeconds.current / 60) * 60) - actSeconds.current)}сек.`
+            const usersChat = [actTrueEmail.current, trueParamEmail]
+            await sendMess('call', resultTimeCall, [], null, [], '', actTrueEmail.current, null, null, null, null, null, null, null, null, [], null, trueParamEmail, null, null, null, usersChat)
+        }
+    }
+
     if (callStatus === 'call') {
         mainShow = <h2>Звонок...</h2>
     } else if (callStatus === 'active') {
         mainShow = <div>
+            <Timer seconds={seconds} setSeconds={setSeconds}/>
             <h2>Активный звонок</h2>
+            <CallEnd peer={peer} friendPeer={friendPeer} callMess={callMess}/>
+            <p>{connState}</p>
         </div>
     }
 
@@ -86,8 +111,47 @@ const CallPage: FC = () => {
                 })
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 call.answer(stream)
+                call.peerConnection.oniceconnectionstatechange = () => {
+                    const state = call.peerConnection.iceConnectionState
+                    if (state === 'disconnected') {
+                        setConnState('Соединение...')
+                    } else if (state === 'connected') {
+                        setConnState('Соединение установлено')
+                    } else if (state === 'failed') {
+                        window.close()
+                    }
+                }
                 setCallStatus('active')
             }
+        })
+
+        peerInstance.on('connection', (connection) => {
+            connection.on('data', async(data: any) => {
+                if (data.type === 'callEnd') {
+                    await callMess()
+                    window.close()
+                } else if (data.type === 'peerId') {
+                    if (peer.current) {
+                        const activeConnection = peer.current.connect(data.peerId)
+                        if (activeConnection) {
+                            connectionPeer.current = activeConnection
+                        }
+                    }
+                    setFriendPeer(data.peerId)
+                }
+            })
+        })
+
+        window.addEventListener('offline', () => {
+            setDisconnect(true)
+        })
+
+        window.addEventListener('online', () => {
+            setDisconnect(false)
+        })
+
+        window.addEventListener('beforeunload', () => {
+            connectionPeer.current?.send({type: 'callEnd'})
         })
     }, [])
 
@@ -107,6 +171,14 @@ const CallPage: FC = () => {
     }, [peerId])
 
     useEffect(() => {
+        actTrueEmail.current = trueEmail
+    }, [trueEmail])
+
+    useEffect(() => {
+        actSeconds.current = seconds
+    }, [seconds])
+
+    useEffect(() => {
         if (trueParamEmail !== '' && peerId !== '') {
             const getDataForCall = async () => {
                 const dataForCall = await fetch('http://localhost:4000/users-controller/data/call', {
@@ -118,8 +190,7 @@ const CallPage: FC = () => {
                     credentials: 'include',
                 })
                 const resultDataForCall = await dataForCall.json()
-                setFriendPeer(resultDataForCall.friendPeer)
-                setCallStatus('call')
+                setCallStatus('call')   
                 const signalConnection = peer.current?.connect(resultDataForCall.friendPeer)
                     if (signalConnection) {
                         console.log('Connection open status:', signalConnection.open)
@@ -132,7 +203,6 @@ const CallPage: FC = () => {
                                 message: {name: resultDataForCall.name, peerId: peerId},
                             })
                         })
-                        
                     }
                 }
             getDataForCall()
@@ -141,7 +211,7 @@ const CallPage: FC = () => {
 
     return (
         <div>
-            <audio ref={remoteAudioRef}/>
+            <audio ref={remoteAudioRef} autoPlay={true}/>
             {mainShow}
         </div>
     )

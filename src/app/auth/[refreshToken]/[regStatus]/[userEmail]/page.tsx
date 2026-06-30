@@ -11,9 +11,12 @@ const AuthSucces: FC = () => {
 
     useEffect(() => {
         const regUser = async () => {
-            if (params.refreshToken) {
-                if (typeof params.refreshToken === 'string') {
-                    localStorage.setItem('photogram-enter-refresh', params.refreshToken)
+            if (typeof params.userEmail === 'string') {
+                if (params.refreshToken) {
+                    if (typeof params.refreshToken === 'string') {
+                        const trueParamEmail = getTrueParamEmail(params.userEmail)
+                        localStorage.setItem('photogram-enter-refresh', JSON.stringify({refreshToken: params.refreshToken, email: trueParamEmail}))
+                    }
                 }
             }
             const regStatus = params.regStatus

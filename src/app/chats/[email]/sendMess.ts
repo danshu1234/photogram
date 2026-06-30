@@ -37,6 +37,7 @@ const sendMess = async (type: string, inputMess: string, imageBase64: SendPhoto[
             const resultPublicKeys = await publicKeys.json()
             console.log('Keys: ')
             console.log(resultPublicKeys)
+            console.log(`Email: ${trueEmail}`)
             const myPublicKeys = resultPublicKeys.find((el: any) => el.user === trueEmail)
             const testKeyPair = nacl.box.keyPair()
             let encPublicKey: string = ''
@@ -208,7 +209,7 @@ const sendMess = async (type: string, inputMess: string, imageBase64: SendPhoto[
                             setFiles([])
                         }
                         let formData: any = ''
-                        if (type === 'text' || type === 'geopos' || type === 'vote') {
+                        if (type === 'text' || type === 'geopos' || type === 'vote' || type === 'call' || type === 'file') {
                             formData = buildFormData(imageBase64, videoFile, trueEmail, files, resultText, formattedDate, type, messId, trueParamEmail, answMess, videoId, file, fileName)
                         } else if (type === 'voice' || type === 'video') {
                             formData = buildFormData(imageBase64, videoFile, trueEmail, files, inputMess, formattedDate, type, messId, trueParamEmail, answMess, videoId, file, fileName)
@@ -290,15 +291,26 @@ const sendMess = async (type: string, inputMess: string, imageBase64: SendPhoto[
                             setInputMess('')
                             setMessages(resultNewMess)
                         }
+                    } else if (type === 'file' && fileName) {
+                        const resultNewMess = [...messages, {user: trueEmail, text: fileName, photos: [], date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: []}]
+                        newMess = resultNewMess
+                        if (setMessages) {
+                            setMessages(resultNewMess)
+                        }
                     } else {
-                        const resultNewMess = [...messages, {user: trueEmail, text: inputMess, photos: [], date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: 'video', per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: []}]
+                        const resultNewMess = [...messages, {user: trueEmail, text: inputMess, photos: [], date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: []}]
                         newMess = resultNewMess
                         if (setMessages) {
                             setMessages(resultNewMess)
                         }
                     }
                     const chatUsers: string[] = usersChat.filter(el => el !== trueEmail)
-                    const formData = buildFormData(imageBase64, videoFile, trueEmail, files, resultText, formattedDate, type, messId, trueParamEmail, answMess, videoId, file, fileName)
+                    let formData: any = ''
+                    if (type === 'voice') {
+                        formData = buildFormData(imageBase64, videoFile, trueEmail, files, inputMess, formattedDate, type, messId, trueParamEmail, answMess, videoId, file, fileName)
+                    } else {
+                        formData = formData = buildFormData(imageBase64, videoFile, trueEmail, files, resultText, formattedDate, type, messId, trueParamEmail, answMess, videoId, file, fileName)
+                    }
                     formData.append('users', JSON.stringify(chatUsers))
                     if (groupName) {
                         formData.append('groupName', groupName)

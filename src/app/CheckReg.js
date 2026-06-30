@@ -18,7 +18,7 @@ const useCheckReg = () => {
                 if (!tokenCheck.ok) {
                     const refreshToken = localStorage.getItem('photogram-enter-refresh')
                     if (refreshToken) {
-                        const getNewAccessToken = await fetch('http://localhost:4000/users-controller/get/new/token', {
+                        const getNewAccessToken = await fetch('http://localhost:4000/authorization-controller/get/new/token', {
                             method: "PATCH",
                             headers: {
                                 'Content-Type': 'application/json',
@@ -28,7 +28,7 @@ const useCheckReg = () => {
                         })
                         if (getNewAccessToken.ok) {
                             const resultNewAccessToken = await getNewAccessToken.json()
-                            localStorage.setItem('photogram-enter-refresh', resultNewAccessToken.refreshToken)
+                            localStorage.setItem('photogram-enter-refresh', JSON.stringify(resultNewAccessToken.refreshToken))
                             setIsCheck(true)
                             window.location.reload()
                         } else {

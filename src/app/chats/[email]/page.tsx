@@ -37,6 +37,7 @@ import UserInterface from "@/app/UserInterface"
 import AnsMess from "./Answ"
 import exitChat from './LeaveChat'
 import CreateVoting from "./VotingCreate"
+import DeleteManyMess from "../DeleteManyMess"
 
 
 export interface SendPhoto{
@@ -50,6 +51,7 @@ const UserChat: FC = () => {
 
     const { seconds, minutes, isRunning, start, pause, reset } = useStopwatch({ autoStart: false });
 
+    const messageRef = useRef <HTMLDivElement> (null)
     const ref = useRef <HTMLDivElement> (null)
 
     const router = useRouter()
@@ -65,6 +67,8 @@ const UserChat: FC = () => {
     const { trueEmail, setTrueEmail } = useGetEmail()
     const { trueParamEmail, setTrueParamEmail } = useGetTrueParamEmail()
 
+    const [isScrollDown, setIsScrollDown] = useState <boolean> (false)
+    const [isButtonDown, setIsButtonDown] = useState <boolean> (false)
     const [deleteMess, setDeleteMess] = useState <string[] | null> (null)
     const [createVoting, setCreateVoting] = useState <boolean> (false)
     const [allUsers, setAllUsers] = useState <UserInterface[]> ([])
@@ -237,6 +241,12 @@ const UserChat: FC = () => {
         setNameChat(resultChatName)
     }
 
+    const scrollDown = () => {
+        if (ref.current) {
+            ref.current.scrollTop = ref.current.scrollHeight
+        }
+    }
+
     const clearEmojies = () => {
         if (messages) {
             const newMessages = messages.map(el => {
@@ -302,7 +312,7 @@ const UserChat: FC = () => {
         if (messages.length === 0) {
             showMess = <div className="empty-chat"><h2>Этот чат пока пуст</h2></div>
         } else if (messages.length !== 0) {
-            showMess = <MessDisplay messages={messages} email={trueEmail} trueParamEmail={trueParamEmail} setMessages={setMessages} setAnswMess={setAnswMess} setEditMess={setEditMess} setInputMess={setInputMess} setSucCopy={setSucCopy} setVideoMessId={setVideoMessId} pinMess={pinMess} setPinMess={setPinMess} setGeoLocation={setGeoLocation} chatId={chatId} trueEmail={trueEmail} scrollToMessage={scrollToMessage} deleteMess={deleteMess} setDeleteMess={setDeleteMess}/>
+            showMess = <MessDisplay messages={messages} email={trueEmail} trueParamEmail={trueParamEmail} setMessages={setMessages} setAnswMess={setAnswMess} setEditMess={setEditMess} setInputMess={setInputMess} setSucCopy={setSucCopy} setVideoMessId={setVideoMessId} pinMess={pinMess} setPinMess={setPinMess} setGeoLocation={setGeoLocation} chatId={chatId} trueEmail={trueEmail} scrollToMessage={scrollToMessage} deleteMess={deleteMess} setDeleteMess={setDeleteMess} messageRef={messageRef} participantsChat={participantsChat}/>
         }
     } else {
         showMess = <div className="loading-chat"><h2>Загрузка...</h2></div>
@@ -483,11 +493,9 @@ const UserChat: FC = () => {
 
     useEffect(() => {
         if (messages) {
-            if (ref) {
-                if (ref.current) {
-                    ref.current.scrollTop = ref.current.scrollHeight
-                    ref.current = null
-                }
+            if (!isScrollDown) {
+                scrollDown()
+                setIsScrollDown(true)
             }
         }
     }, [messages])
@@ -805,25 +813,21 @@ const UserChat: FC = () => {
                                 setOverStatus(false)
                             })} onDrop={((e) => {
                                 if (messages) { 
-                                    if (messages.length > 0) {
-                                        const resultFiles = e.dataTransfer.files
-                                        if (resultFiles.length > 0) {
-                                            const resultFile = resultFiles[0]
-                                            if (resultFile) {
-                                                if (resultFile.type === 'image/png' || resultFile.type === 'image/jpeg') {
-                                                    const reader = new FileReader();
-                                                    reader.onload = async (event) => {
-                                                        const resultPhoto = event.target?.result as string
-                                                        setImageBase64([...imageBase64, {file: resultFile, base64: resultPhoto}])
-                                                    };
-                                                    reader.readAsDataURL(resultFile);
-                                                } else if (resultFile.type === 'video/mp4') {
-                                                    setVideoFile({file: resultFile, type: 'video'})
-                                                } else {
-                                                    if (messages?.length !== 0) {
-                                                        setFiles([...files, resultFile])
-                                                    }
-                                                }
+                                    const resultFiles = e.dataTransfer.files
+                                    if (resultFiles.length > 0) {
+                                        const resultFile = resultFiles[0]
+                                        if (resultFile) {
+                                            if (resultFile.type === 'image/png' || resultFile.type === 'image/jpeg') {
+                                                const reader = new FileReader();
+                                                reader.onload = async (event) => {
+                                                    const resultPhoto = event.target?.result as string
+                                                    setImageBase64([...imageBase64, {file: resultFile, base64: resultPhoto}])
+                                                };
+                                                reader.readAsDataURL(resultFile);
+                                            } else if (resultFile.type === 'video/mp4') {
+                                                setVideoFile({file: resultFile, type: 'video'})
+                                            } else {
+                                                setFiles([...files, resultFile])
                                             }
                                         }
                                     }
@@ -953,7 +957,7 @@ const UserChat: FC = () => {
         </div>
     } else {
         messInter = <div>
-            <p>Удалить</p>
+            {deleteMess.length !== 0 ? <DeleteManyMess trueParamEmail={trueParamEmail} deleteMess={deleteMess} setDeleteMess={setDeleteMess} messages={messages} setMessages={setMessages} participantsChat={participantsChat}/> : <p style={{opacity: 0.7}}>Удалить</p>}
             <p onClick={() => setDeleteMess(null)}>Отмена</p>
         </div>
     }
@@ -1014,13 +1018,31 @@ const UserChat: FC = () => {
                 </ul> : <p>Ничего не найдено</p>}
             </div> : null}
 
+            {isButtonDown ? <img src='/images/chevron_5469662.png' width={50} height={50} onClick={scrollDown}/> : null}
+
             {timerVoice ? <p>{minutes} мин. {seconds} сек.</p> : null}
 
             {usersInter}
 
             {createVoting === true ? <CreateVoting sendMess={sendMess} editMess={editMess} inputMess={''} type='video' imageBase64={imageBase64} messages={messages} setEditMess={setEditMess} trueEmail={trueEmail} trueParamEmail={trueParamEmail} setAnswMess={setAnswMess} setImageBase64={setImageBase64} setVideoFile={setVideoFile} setInputMess={setInputMess} videoFile={videoFile} setMessages={setMessages} setProcessSendMess={setProcessSendMess} backUpMess={backUpMess} succesSend={succesSend} answMess={answMess} setOverStatus={setOverStatus} files={files} setFiles={setFiles} usersChat={usersChat} setCreateVoting={setCreateVoting}/> : null}
             
-            <div id="messages-container" className="messages-container" ref={ref}>
+            <div id="messages-container" className="messages-container" ref={ref} onScroll={() => {
+                const containerRect = ref.current?.getBoundingClientRect();
+                const targetRect = messageRef.current?.getBoundingClientRect()
+                if (containerRect && targetRect) {
+                    const distanceFromContainerTop = targetRect.top - containerRect.top
+                    if (ref.current) {
+                        if (ref.current.scrollTop) {
+                            const distanceFromScroll = distanceFromContainerTop - ref.current?.scrollTop
+                            if (distanceFromScroll > 890) {
+                                setIsButtonDown(true)
+                            } else {
+                                setIsButtonDown(false)
+                            }
+                        } 
+                    }
+                }
+            }}>
                 {showMess}
             </div>
 

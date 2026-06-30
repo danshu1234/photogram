@@ -20,7 +20,7 @@ const Video: FC <VideoProps> = (props) => {
             setResultVideo(null)
             const videoMessId = props.videoMessId
             const trueParamEmail = props.trueParamEmail
-            const video = await fetch('http://localhost:4000/users-controller/video', {
+            const video = await fetch('http://localhost:4000/chats-controller/video', {
                 method: "POST",
                 headers: {
                     'Content-Type': 'application/json',

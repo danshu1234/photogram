@@ -69,6 +69,7 @@ const getMessages = async (trueParamEmail: string, setPinMess: Function, setMess
             }
         })
     }
+    console.log(resultMessages)
     const resultMyMessages = decryptMess(resultMessages, trueEmail)
     console.log('Messages: ')
     console.log(resultMyMessages)

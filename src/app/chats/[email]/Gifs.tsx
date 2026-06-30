@@ -73,7 +73,7 @@ const Gifs: FC <GifsProps> = (props) => {
                     }
                     if (props.messages) { 
                         if (resultMessRealCount !== 0) {
-                            const newMess = [...props.messages, {user: props.trueEmail, text: item, photos: [], date: formattedDate, id: messId, ans: props.answMess, edit: false, typeMess: 'gif', per: '', controls: false, pin: false, read: readMess, sending: true}]
+                            const newMess = [...props.messages, {user: props.trueEmail, text: item, photos: [], date: formattedDate, id: messId, ans: props.answMess, edit: false, typeMess: 'gif', per: '', controls: false, pin: false, read: readMess, sending: true, reactions: []}]
                             props.setMessages(newMess)
                             props.setInputMess('')
                             const formData = new FormData()
@@ -100,7 +100,7 @@ const Gifs: FC <GifsProps> = (props) => {
                                 props.succesSend(newMess, messId)
                             }
                         } else {
-                            const newMess = [{user: props.trueEmail, text: item, photos: [], date: formattedDate, id: messId, ans: props.answMess, edit: false, typeMess: 'gif', per: '', controls: false, pin: false, read: readMess, sending: true}]
+                            const newMess = [{user: props.trueEmail, text: item, photos: [], date: formattedDate, id: messId, ans: props.answMess, edit: false, typeMess: 'gif', per: '', controls: false, pin: false, read: readMess, sending: true, reactions: []}]
                             props.setMessages(newMess)
                             props.setGifsArr([])
                             const formData = new FormData()
@@ -113,13 +113,17 @@ const Gifs: FC <GifsProps> = (props) => {
                             formData.append('trueParamEmail', props.trueParamEmail)
                             formData.append('per', '')
                             formData.append('type', 'gif')
+                            if (props.usersChat) {
+                                const resultUsers = props.usersChat.filter(el => el !== props.trueEmail)
+                                formData.append('users', JSON.stringify(resultUsers))
+                            }
                             const firstMess = await fetch('http://localhost:4000/chats-controller/new/chat', {
                                 method: "PATCH",
                                 body: formData,
                                 credentials: 'include',
                             })
-                            const resultFirstMess = await firstMess.text()
-                            if (resultFirstMess !== 'OK') {
+                            const resultFirstMess = await firstMess.json()
+                            if (resultFirstMess.status !== 'OK') {
                                 const resultBackupMess = props.backUpMess(props.messages, messId)
                                 props.setMessages(resultBackupMess)
                                 alert('Произошла ошибка при отправке сообщения')

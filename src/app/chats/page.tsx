@@ -299,8 +299,10 @@ const Chats: FC = () => {
                                         lastMess = <span>Файл</span>
                                     } else if (lastMessage.typeMess === 'vote') {
                                         lastMess = <span>Опрос</span>
-                                    } else {
+                                    } else if (lastMessage.typeMess === 'geopos') {
                                         lastMess = <span>Геолокация</span>
+                                    } else {
+                                        lastMess = <span>Звонок</span>
                                     }
                                 } else {
                                     lastMess = <span>Печатает...</span>

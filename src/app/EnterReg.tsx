@@ -100,7 +100,7 @@ const EnterReg: FC <Props> = (props) => {
                     })
                     if (enter.ok) {
                         const resultEnter = await enter.json()
-                        localStorage.setItem('photogram-enter-refresh', resultEnter.refreshToken)
+                        localStorage.setItem('photogram-enter-refresh', JSON.stringify(resultEnter.refreshToken))
                         window.location.href='/home'
                     } else {
                         alert('Неверный логин или пароль')
@@ -133,7 +133,7 @@ const EnterReg: FC <Props> = (props) => {
                     })
                     if (reg.ok) {
                         const resultReg = await reg.json()
-                        localStorage.setItem('photogram-enter-refresh', resultReg.refreshToken)
+                        localStorage.setItem('photogram-enter-refresh', JSON.stringify(resultReg.refreshToken))
                         localStorage.setItem(`${login}PrivateKey`, privateKey)
                         window.location.href = '/home' 
                     } else {
