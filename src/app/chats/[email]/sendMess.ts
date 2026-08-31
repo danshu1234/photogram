@@ -8,10 +8,10 @@ import nacl from "tweetnacl";
 import encryptMess from "../encryptMess";
 import AnsMess from "./Answ";
 
-const sendMess = async (type: string, inputMess: string, imageBase64: SendPhoto[], videoFile: {file: File, type: string} | null, messages: Message[] | null, editMess: string, trueEmail: string, setMessages: Function | null, answMess: AnsMess | null, setAnswMess: Function | null, setImageBase64: Function | null, setVideoFile: Function | null, setInputMess: Function | null, setOverStatus: Function | null, setFiles: Function | null, files: File[], succesSend: Function | null, trueParamEmail: string, backUpMess: Function | null, setEditMess: Function | null, setProcessSendMess: Function | null, usersChat: string[], groupName?: string, fileName?: string, file?: File, options?: string[]) => {
+const sendMess = async (type: string, inputMess: string, imageBase64: SendPhoto[], videoFile: {file: File, type: string} | null, messages: Message[] | null, editMess: string, trueEmail: string, setMessages: Function | null, answMess: AnsMess | null, setAnswMess: Function | null, setImageBase64: Function | null, setVideoFile: Function | null, setInputMess: Function | null, setOverStatus: Function | null, setFiles: Function | null, files: File[], succesSend: Function | null, trueParamEmail: string, backUpMess: Function | null, setEditMess: Function | null, setProcessSendMess: Function | null, usersChat: string[], groupName?: string, fileName?: string, file?: File, options?: string[], per?: string, origId?: string, origChatId?: string) => {
     const isText = inputMess !== ''
     const isPhotos = imageBase64.length !== 0
-    if ((isText && isPhotos) || (isText && !isPhotos) || (!isText && isPhotos) || (!isPhotos && videoFile) || (!isPhotos && !videoFile && files.length !== 0) || fileName) {
+    if (!per && ((isText && isPhotos) || (isText && !isPhotos) || (!isText && isPhotos) || (!isPhotos && videoFile) || (!isPhotos && !videoFile && files.length !== 0) || fileName) || per) {
         try {
             let resultPrivateKey: string = ''
             const privateKey = localStorage.getItem(`${trueEmail}PrivateKey`)
@@ -210,12 +210,16 @@ const sendMess = async (type: string, inputMess: string, imageBase64: SendPhoto[
                         }
                         let formData: any = ''
                         if (type === 'text' || type === 'geopos' || type === 'vote' || type === 'call' || type === 'file') {
-                            formData = buildFormData(imageBase64, videoFile, trueEmail, files, resultText, formattedDate, type, messId, trueParamEmail, answMess, videoId, file, fileName)
+                            formData = buildFormData(imageBase64, videoFile, trueEmail, files, resultText, formattedDate, type, messId, trueParamEmail, answMess, videoId, file, fileName, undefined, undefined, per)
                         } else if (type === 'voice' || type === 'video') {
-                            formData = buildFormData(imageBase64, videoFile, trueEmail, files, inputMess, formattedDate, type, messId, trueParamEmail, answMess, videoId, file, fileName)
+                            formData = buildFormData(imageBase64, videoFile, trueEmail, files, inputMess, formattedDate, type, messId, trueParamEmail, answMess, videoId, file, fileName, undefined, undefined, per)
                         }
                         if (type === 'vote') {
                             formData.append('options', JSON.stringify(votes))
+                        }
+                        if (origId && origChatId) {
+                            formData.append('origId', origId)
+                            formData.append('origChatId', origChatId)
                         }
                         const sendMess = await fetch('http://localhost:4000/chats-controller/new/mess', {
                             method: "PATCH",
@@ -309,7 +313,7 @@ const sendMess = async (type: string, inputMess: string, imageBase64: SendPhoto[
                     if (type === 'voice') {
                         formData = buildFormData(imageBase64, videoFile, trueEmail, files, inputMess, formattedDate, type, messId, trueParamEmail, answMess, videoId, file, fileName)
                     } else {
-                        formData = formData = buildFormData(imageBase64, videoFile, trueEmail, files, resultText, formattedDate, type, messId, trueParamEmail, answMess, videoId, file, fileName)
+                        formData = formData = buildFormData(imageBase64, videoFile, trueEmail, files, resultText, formattedDate, type, messId, trueParamEmail, answMess, videoId, file, fileName, per)
                     }
                     formData.append('users', JSON.stringify(chatUsers))
                     if (groupName) {

@@ -22,6 +22,8 @@ const BigPhoto = () => {
 
     const params = useParams();
 
+    const [answers, setAnswers] = useState <Comment[]> ([])
+    const [answerComment, setAnswerComment] = useState <{id: string, user: string} | null> (null)
     const [sendStatus, setSendStatus] = useState <boolean> (false)
     const [showGifs, setShowGifs] = useState <boolean> (false)
     const [gifs, setGifs] = useState <string[]> ([])
@@ -68,48 +70,68 @@ const BigPhoto = () => {
         } else {
             comment = commentInput
         }
-        const getUserName = await fetch(`http://localhost:4000/users-controller/get/user/name/${trueEmail}`)
-        const resultName = await getUserName.text()
-        let stabComments: any = ''
-        if (photoInfo) {
-            stabComments = photoInfo.comments
-        }
-        const targetId = params.photoId
-        const commentId: string = uuidv4()
-        if (photoInfo) {
-            const newComment = {user: trueEmail, userName: resultName, comment: comment, type: type, id: commentId}
-            setPhotoInfo({...photoInfo, comments: [...photoInfo.comments, newComment]})
-            setComments([...comments, newComment])
-            if (type === 'text') {
-                setCommentInput('')
-            } else {
-                setShowGifs(false)
-            }
-        }
-        const addComment = await fetch('http://localhost:4000/photos/new/comment', {
-            method: "PATCH",
-            headers: {
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ targetId, comment, type, commentId }),
-            credentials: 'include',
-        })
-        const resultAdd = await addComment.text()
-        if (resultAdd !== 'OK') {
+        if (!answerComment) {
+            const getUserName = await fetch(`http://localhost:4000/users-controller/get/user/name/${trueEmail}`)
+            const resultName = await getUserName.text()
+            let stabComments: any = ''
             if (photoInfo) {
-                setPhotoInfo({...photoInfo, comments: stabComments})
+                stabComments = photoInfo.comments
             }
-        } else {
-            const userEmail = photoInfo?.email
-            const id = photoInfo?.id
-            await fetch('http://localhost:4000/users-controller/new/notif', {
+            const targetId = params.photoId
+            const commentId: string = uuidv4()
+            if (photoInfo) {
+                const newComment = {user: trueEmail, userName: resultName, comment: comment, type: type, id: commentId, answers: []}
+                setPhotoInfo({...photoInfo, comments: [...photoInfo.comments, newComment]})
+                setComments([...comments, newComment])
+            }
+            const addComment = await fetch('http://localhost:4000/photos/new/comment', {
                 method: "PATCH",
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ userEmail, photoId: id, type: 'comment' }),
+                body: JSON.stringify({ targetId, comment, type, commentId }),
                 credentials: 'include',
             })
+            const resultAdd = await addComment.text()
+            if (resultAdd !== 'OK') {
+                if (photoInfo) {
+                    setPhotoInfo({...photoInfo, comments: stabComments})
+                }
+            } else {
+                const userEmail = photoInfo?.email
+                const id = photoInfo?.id
+                await fetch('http://localhost:4000/users-controller/new/notif', {
+                    method: "PATCH",
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ userEmail, photoId: id, type: 'comment' }),
+                    credentials: 'include',
+                })
+            }
+        } else {
+            const photoId = params.photoId
+            const commentId = answerComment.id
+            const ansComment = await fetch('http://localhost:4000/photos/answ/comment', {
+                method: "PATCH",
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ photoId, commentId, comment, type }),
+                credentials: 'include',
+            })
+            const resultAnsComment = await ansComment.json()
+            const commentIndex = comments.findIndex(el => el.id === commentId)
+            const newComments = [...comments.slice(0, commentIndex + 1), resultAnsComment, ...comments.slice(commentIndex + 1, comments.length)]
+            console.log('Comments: ')
+            console.log(newComments)
+            setComments(newComments)
+            setAnswerComment(null)
+        }
+        if (type === 'text') {
+            setCommentInput('')
+        } else {
+            setShowGifs(false)
         }
     }
 
@@ -133,14 +155,48 @@ const BigPhoto = () => {
         commentsShow = <p>Комментариев пока нет</p>
     } else {
         commentsShow = <ul className={styles.commentsList}>
-            {comments.map((item, index) => (
-                <li key={index} className={styles.commentItem}>
-                    <div>
-                        <p className={styles.userLink} onClick={() => window.location.href=`/${item.user}`}>
-                            {item.user} ({item.userName})
-                        </p>
+            {comments.map((item, index) => {
+
+                let textShow;
+
+                if (item.comment !== '') {
+                    textShow = <div>
                         {item.type === 'text' ? <p className={styles.commentText}>{item.comment}</p> : <img src={item.comment} width={50} height={50}/>}
+                    </div>
+                } else {
+                    textShow = <p>Комментарий удален</p>
+                }
+
+                return <li key={index} className={styles.commentItem}>
+                    <div>
+                        {item.user !== '' ? <p className={styles.userLink} onClick={() => window.location.href=`/${item.user}`}>
+                            {item.user} ({item.userName})
+                        </p> : null}
+                        {'answerComment' in item ? <p>Ответ пользователю {item.answerComment}</p> : null}
+                        {textShow}
                         <div>
+                        {item.comment !== '' ? <p onClick={() => setAnswerComment({id: item.id, user: item.user})}>Ответить</p> : null}
+                        {item.answers.length !== 0 ? <p onClick={() => {
+                            const resultAnswers = item.answers.map(el => {
+                                const findAnswer = answers.find(element => element.id === el)
+                                if (findAnswer) {
+                                    return findAnswer
+                                }
+                            }).filter(el => el !== undefined)
+                            const commentIndex = comments.findIndex(el => el.id === item.id)
+                            const newComments = [...comments.slice(0, commentIndex + 1), ...resultAnswers, ...comments.slice(commentIndex + 1, comments.length)]
+                            const resultComments = newComments.map(el => {
+                                if (el.id === item.id) {
+                                    return {
+                                        ...el,
+                                        answers: [],
+                                    }
+                                } else {
+                                    return el
+                                }
+                            })
+                            setComments(resultComments)
+                        }}>Раскрыть ответы({item.answers.length})</p> : null}
                         {item.type === 'text' ? <button 
                             className={styles.translateButton}
                             onClick={async() => {
@@ -172,13 +228,20 @@ const BigPhoto = () => {
                             const resultDelete = await deleteComment.text()
                             if (resultDelete === 'OK') {
                                 if (photoInfo) {
-                                    const resultComments = photoInfo.comments.map(el => {
+                                    const resultComments = comments.map(el => {
                                         if (el.id === commentId) {
-                                            return false
+                                            return {
+                                                id: el.id,
+                                                type: '',
+                                                user: '',
+                                                comment: '',
+                                                userName: '',
+                                                answers: el.answers,
+                                            }
                                         } else {
                                             return el
                                         }
-                                    }).filter(el => el !== false)
+                                    })
                                     setPhotoInfo({...photoInfo, comments: resultComments})
                                     setComments(resultComments)
                                 }
@@ -187,7 +250,7 @@ const BigPhoto = () => {
                         </div>
                     </div>
                 </li>
-            ))}
+        })}
         </ul>
     }
 
@@ -195,6 +258,10 @@ const BigPhoto = () => {
         if (photoInfo?.commentsPerm === true) {
             showComments = <div>
                 <h3 className={styles.commentsHeader}>Комментарии</h3>
+                {answerComment ? <div>
+                        <p onClick={() => setAnswerComment(null)}>X</p>
+                        <p>Ответ пользователю {answerComment.user}</p>
+                    </div> : null}
                 <input 
                     className={styles.commentInput}
                     placeholder='Ваш комментарий' 
@@ -239,7 +306,8 @@ const BigPhoto = () => {
         const getComments = async () => {
             const comments = await fetch(`http://localhost:4000/photos/comments/${params.photoId}`)
             const resultComments = await comments.json()
-            setComments(resultComments)
+            setComments(resultComments.comments)
+            setAnswers(resultComments.answers)
         }
         getComments()
     }, [])

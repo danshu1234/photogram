@@ -11,6 +11,7 @@ import Download from "./Download"
 import PinMessInter from "./chats/PinMessInter"
 import { RingLoader } from "react-spinners"
 import JSZip from "jszip"
+import { saveAs } from 'file-saver'
 
 interface MessDisplayProps{
     messages: Message[] | null;
@@ -140,7 +141,7 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
 
     const pinMess = async (messId: string, pin: boolean) => {
         const trueParamEmail = props.trueParamEmail
-        const messPin = await fetch('http://localhost:4000/users-controller/pin/mess', {
+        const messPin = await fetch('http://localhost:4000/chats-controller/pin/mess', {
             method: "PATCH",
             headers: {
                 'Content-Type': 'application/json',
@@ -163,6 +164,10 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
         }
     }
 
+    useEffect(() => {
+        console.log('Photos: ')
+        console.log(photos)
+    }, [photos])
 
     return (
         <div className="messages-display">
@@ -210,7 +215,7 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
                     }
                     showMess = <div onClick={async() => {
                         const messId = item.id
-                        const file = await fetch('http://localhost:4000/users-controller/get/file', {
+                        const file = await fetch('http://localhost:4000/chats-controller/get/file', {
                             method: "POST",
                             headers: {
                                 'Content-Type': 'application/json',
@@ -604,7 +609,7 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
                                         </button>
                                     )}
 
-                                    {item.per === '' ? <ShareBtn text={item.text} date={item.date} id={item.id} typeMess={item.typeMess} per={item.per} email={props.email} user={item.user} trueParamEmail={trueParamEmail} chatId={props.chatId}/> : null}
+                                    {(item.per === '' && item.typeMess !== 'vote') ? <ShareBtn text={item.text} date={item.date} id={item.id} typeMess={item.typeMess} per={item.per} email={props.email} user={item.user} trueParamEmail={trueParamEmail} chatId={props.chatId}/> : null}
                           
                                     {item.typeMess === 'text' && item.text !== '' && (
                                         <button className="control-btn copy-btn" onClick={async() => {
@@ -633,6 +638,69 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
                                             }
                                         }
                                     }}>Открепить</button>}
+
+                                    {item.photos.length !== 0 ? <p onClick={async() => {
+                                        let resultPhotos: string[] = []
+                                        let bigPhotoId: string[] = []
+                                        for (let photo of item.photos) {
+                                            const findPhoto = photos.find(el => el.id === photo.id)
+                                            if (findPhoto) {
+                                                console.log('Find photo: ')
+                                                console.log(findPhoto)
+                                                resultPhotos = [...resultPhotos, findPhoto.photo]
+                                            } else {
+                                                bigPhotoId = [...bigPhotoId, photo.id]
+                                            }
+                                        }
+                                        const messId = item.id
+                                        const bigPhotos = await fetch('http://localhost:4000/chats-controller/big/photo', {
+                                            method: "POST",
+                                            headers: {
+                                                'Content-Type': 'application/json', 
+                                            },
+                                            body: JSON.stringify({ messId, trueParamEmail, bigPhotoId }),
+                                            credentials: 'include',
+                                        })
+                                        const zipBlob = await bigPhotos.blob()
+                                        const zip = new JSZip();
+                                        const zipContent = await zip.loadAsync(zipBlob)
+                                        const photoPromises: Promise<{name: string, base64: string}>[] = []
+                                        const blobToBase64 = (blob: Blob): Promise<string | ArrayBuffer | null> => {
+                                            return new Promise((resolve, reject) => {
+                                                const reader = new FileReader();
+                                                reader.onloadend = () => resolve(reader.result);
+                                                reader.onerror = reject;
+                                                reader.readAsDataURL(blob);
+                                            })
+                                        }
+                                        zipContent.forEach((relativePath, zipEntry) => {
+                                            if (!zipEntry.dir) { 
+                                                const promise = (async () => {
+                                                    const fileBlob = await zipEntry.async('blob');
+                                                    const base64 = await blobToBase64(fileBlob);
+                                                    return {
+                                                        name: zipEntry.name,
+                                                        base64: base64 as string
+                                                    }
+                                                })()
+                                            photoPromises.push(promise);
+                                            }
+                                        })
+                                        const photosBig = await Promise.all(photoPromises)
+                                        const resultBigPhotos = photosBig.map(el => el.base64)
+                                        resultPhotos = [...resultPhotos, ...resultBigPhotos]
+                                        console.log('Photos: ')
+                                        console.log(resultPhotos)
+                                        const zipNew = new JSZip()
+                                        resultPhotos.forEach((photo, index) => {
+                                            const base64Data = photo.includes(',') 
+                                                ? photo.split(',')[1] 
+                                                : photo
+                                            zipNew.file(`image_${index + 1}.png`, base64Data, { base64: true })
+                                        })
+                                        const content = await zipNew.generateAsync({ type: 'blob' })
+                                        saveAs(content, 'all_photos.zip')
+                                    }}>Сохранить все фото</p> : null}
                                 </div>
                             )}
                         </div>

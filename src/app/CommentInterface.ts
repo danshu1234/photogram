@@ -5,6 +5,9 @@ interface Comment{
     user: string,
     comment: string,
     userName: string,
+    typeComment?: string,
+    answerComment?: string,
+    answers: string[],
 }
 
 export default Comment

@@ -21,6 +21,8 @@ interface GeoposProps{
 }
 
 const Geopos: FC <GeoposProps> = (props) => {
+
+  console.log('vjnegienifn')
   
   return (
     <div style={{position: 'absolute', width: 300, height: 200}}>

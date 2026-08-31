@@ -2,7 +2,7 @@ import EncryptMess from "../../../../server-for-photogram/src/MessEncryptInterfa
 import AnsMess from "./Answ"
 import { SendPhoto } from "./page"
 
-const buildFormData = (imageBase64: SendPhoto[], videoFile: {file: File, type: string} | null, trueEmail: string, files: File[], inputMess: string | EncryptMess[], formattedDate: string, type: string, messId: string, trueParamEmail: string, answMess: AnsMess | null, videoId: string, file?: File, fileName?: string, resultTextForMe?: string | EncryptMess[], previewVideo?: string) => {
+const buildFormData = (imageBase64: SendPhoto[], videoFile: {file: File, type: string} | null, trueEmail: string, files: File[], inputMess: string | EncryptMess[], formattedDate: string, type: string, messId: string, trueParamEmail: string, answMess: AnsMess | null, videoId: string, file?: File, fileName?: string, resultTextForMe?: string | EncryptMess[], previewVideo?: string, per?: string) => {
     const formData = new FormData()
     if (imageBase64.length !== 0) {
         for (let item of imageBase64) {
@@ -18,7 +18,6 @@ const buildFormData = (imageBase64: SendPhoto[], videoFile: {file: File, type: s
         if (type !== 'voice') {
             formData.append('text', JSON.stringify(inputMess))
         } else if (type === 'voice' && typeof inputMess === 'string') {
-            console.log(inputMess)
             formData.append('text', JSON.stringify(inputMess))
         }
     } else {
@@ -33,7 +32,11 @@ const buildFormData = (imageBase64: SendPhoto[], videoFile: {file: File, type: s
     formData.append('id', messId)
     formData.append('ans', JSON.stringify(answMess))
     formData.append('trueParamEmail', trueParamEmail)
-    formData.append('per', '')
+    if (per) {
+        formData.append('per', per)
+    } else {
+        formData.append('per', '')
+    }
     formData.append('type', type)
     formData.append('videoId', videoId)
     return formData

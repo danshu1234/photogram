@@ -4,11 +4,15 @@ import CallEnd from "@/app/CallEnd"
 import useGetEmail from "@/app/useGetEmail"
 import useGetTrueParamEmail from "@/app/useGetTrueParamEmail"
 import { useParams } from "next/navigation"
-import Peer, { DataConnection, type Peer as PeerType } from 'peerjs'
+import Peer, { DataConnection, MediaConnection, type Peer as PeerType } from 'peerjs'
 import { FC, useState, useEffect, useRef } from "react"
 import Timer from "@/app/Timer"
 import sendMess from "@/app/chats/[email]/sendMess"
 import getTrueParamEmail from "@/app/getTrueParamEmail"
+import CallControl from "@/app/CallControl"
+import Camera from "@/app/Camera"
+import VideoFriend from "@/app/VideoFriend"
+import VideoLocal from "@/app/VideoLocal"
 
 const CallPage: FC = () => {
 
@@ -22,16 +26,26 @@ const CallPage: FC = () => {
 
     const params = useParams()
 
+    const [miniVideoShow, setMiniVideoShow] = useState <string> ('none')
+    const [videoShow, setVideoShow] = useState <string> ('none')
+    const [call, setCall] = useState <MediaConnection | null> (null)
     const [connState, setConnState] = useState <string> ('')
     const [disconnect, setDisconnect] = useState <boolean> (false)
     const [seconds, setSeconds] = useState <number> (0)
     const [peerId, setPeerId] = useState <string> ('')
     const [friendPeer, setFriendPeer] = useState <string> ('')
     const [callStatus, setCallStatus] = useState <string> ('')
+    const localVideoRef = useRef <HTMLVideoElement | null> (null)
     const peer = useRef <Peer | null> (null)
+    const remoteVideoRef = useRef <HTMLVideoElement | null> (null)
     const remoteAudioRef = useRef <HTMLAudioElement | null> (null)
 
     let mainShow;
+    let showCallControl;
+
+    if (call) {
+        showCallControl = <CallControl call={call} setConnState={setConnState}/>
+    }
 
     const callMess = async () => {
         if (typeof params.email === 'string') {
@@ -106,21 +120,19 @@ const CallPage: FC = () => {
                 console.log('Звонок')
                 call.on('stream', (remoteAudio) => {
                     if (remoteAudioRef.current) {
-                        remoteAudioRef.current.srcObject=remoteAudio
+                        remoteAudioRef.current.srcObject = remoteAudio;
+                    }
+    
+                    if (remoteVideoRef.current) {
+                        remoteVideoRef.current.srcObject = remoteAudio;
                     }
                 })
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                call.answer(stream)
-                call.peerConnection.oniceconnectionstatechange = () => {
-                    const state = call.peerConnection.iceConnectionState
-                    if (state === 'disconnected') {
-                        setConnState('Соединение...')
-                    } else if (state === 'connected') {
-                        setConnState('Соединение установлено')
-                    } else if (state === 'failed') {
-                        window.close()
-                    }
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+                if (localVideoRef.current) {
+                    localVideoRef.current.srcObject = stream
                 }
+                call.answer(stream)
+                setCall(call)
                 setCallStatus('active')
             }
         })
@@ -138,6 +150,10 @@ const CallPage: FC = () => {
                         }
                     }
                     setFriendPeer(data.peerId)
+                } else if (data.type === 'cameraTurnOn') {
+                    setVideoShow('block')
+                } else if (data.type === 'cameraTurnOff') {
+                    setVideoShow('none')
                 }
             })
         })
@@ -213,6 +229,10 @@ const CallPage: FC = () => {
         <div>
             <audio ref={remoteAudioRef} autoPlay={true}/>
             {mainShow}
+            {showCallControl}
+            <Camera call={call} peer={peer} friendPeer={friendPeer} setMiniVideoShow={setMiniVideoShow}/>
+            <VideoFriend remoteVideoRef={remoteVideoRef} videoShow={videoShow}/>
+            <VideoLocal localVideoRef={localVideoRef} miniVideoShow={miniVideoShow}/>
         </div>
     )
 }

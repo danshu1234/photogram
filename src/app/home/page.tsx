@@ -1,6 +1,6 @@
 'use client'
 
-import { ChangeEvent, useEffect, useState } from "react";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
 import useCheckReg from "../CheckReg";
 import Photo from "../PhotoInterface";
 import NotifsList from "../NotifsList";
@@ -62,6 +62,13 @@ export default function Home() {
     getMyNotifs()
   }, [])
 
+  const actMoreBtn = useRef<boolean>(null)
+  const actTrueEmail = useRef<string>('')
+  const actPhotos = useRef<Photo[]>(null)
+  const actAllPhotos = useRef<Photo[]>(null)
+  const actPhotoIndex = useRef<{start: number, finish: number}>({start: 0, finish: 0})
+  const divRef = useRef<HTMLDivElement>(null)
+
   const [socketId, setSocketId] = useState <string> ('')
   
   const [activeKeyWord, setActiveKeyWord] = useState <string> ('rec')
@@ -95,8 +102,8 @@ export default function Home() {
   let showKeyWords;
 
   const getAllPhotosAndSort = async () => {
-    const start = photoIndex.start
-    const finish = photoIndex.finish
+    const start = actPhotoIndex.current?.start
+    const finish = actPhotoIndex.current?.finish
     const allPhotosRes = await fetch('http://localhost:4000/photos/all', {
       method: "POST",
       headers: {
@@ -113,7 +120,7 @@ export default function Home() {
       if (findUser?.open === true) {
         resultArr.push(item)
       } else {
-        if (findUser?.permUsers.includes(trueEmail) || item.email === trueEmail) {
+        if (findUser?.permUsers.includes(actTrueEmail.current) || item.email === actTrueEmail.current) {
           resultArr.push(item)
         }
       }
@@ -129,21 +136,21 @@ export default function Home() {
       setPhotoIndex({start: 0, finish: 6})
     }
     let resultPhotos = []
-    if (photos && allPhotos) {
-      setPhotos([...photos, ...finalArr])
-      setAllPhotos([...allPhotos, ...finalArr])
-      resultPhotos = [...photos, ...finalArr]
+    if (actPhotos.current && actAllPhotos.current) {
+      setPhotos([...actPhotos.current, ...finalArr])
+      setAllPhotos([...actAllPhotos.current, ...finalArr])
+      resultPhotos = [...actPhotos.current, ...finalArr]
     } else {
       setPhotos(finalArr)
       setAllPhotos(finalArr)
       resultPhotos = [...finalArr]
     }
       if (resultPhotosArr.allLength - resultPhotos.length) {
-        setPhotoIndex({start: photoIndex.start + 6, finish: photoIndex.finish + 6})
+        setPhotoIndex({start: actPhotoIndex.current.start + 6, finish: actPhotoIndex.current.finish + 6})
       } else if (resultPhotosArr.allLength - resultPhotos.length === 2) {
-        setPhotoIndex({start: photoIndex.start + 6, finish: photoIndex.finish + 5})
+        setPhotoIndex({start: actPhotoIndex.current.start + 6, finish: actPhotoIndex.current.finish + 5})
       } else if (resultPhotosArr.allLength - resultPhotos.length === 1) {
-        setPhotoIndex({start: photoIndex.start + 6, finish: photoIndex.finish + 4})
+        setPhotoIndex({start: actPhotoIndex.current.start + 6, finish: actPhotoIndex.current.finish + 4})
       } else if (resultPhotosArr.allLength - resultPhotos.length === 0) {
         setMoreBtn(false)
       }
@@ -236,6 +243,26 @@ export default function Home() {
   }, [])
 
   useEffect(() => {
+    actPhotos.current = photos
+  }, [photos])
+
+  useEffect(() => {
+    actAllPhotos.current = allPhotos
+  }, [allPhotos])
+
+  useEffect(() => {
+    actPhotoIndex.current = photoIndex
+  }, [photoIndex])
+
+  useEffect(() => {
+    actTrueEmail.current = trueEmail
+  }, [trueEmail])
+
+  useEffect(() => {
+    actMoreBtn.current = moreBtn
+  }, [moreBtn])
+
+  useEffect(() => {
     
   const socket = io('http://localhost:4000');
 
@@ -274,8 +301,20 @@ export default function Home() {
       }
       })
 
+  const handleScroll = () => {
+    console.log('Скролл страницы!')
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1) {
+      if (actMoreBtn.current === true) {
+        getAllPhotosAndSort()
+      }
+    }
+  }
+  
+  window.addEventListener('scroll', handleScroll)
+
   return () => {
     socket.disconnect(); 
+    window.removeEventListener('scroll', handleScroll)
   };
 }, []);
 
@@ -356,7 +395,7 @@ export default function Home() {
   }
 
   return (
-    <div className={styles.home}>
+    <div className={styles.home} ref={divRef}>
       {isCheck ? <div>
         <header className={styles.header}>
         <img src='/images/Circle-icons-chat.svg.png' width={50} height={50} className={styles.messagesIcon} onClick={() => window.location.href='/chats'}/>

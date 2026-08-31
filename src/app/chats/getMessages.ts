@@ -23,22 +23,6 @@ const getMessages = async (trueParamEmail: string, setPinMess: Function, setMess
         credentials: 'include'
     })
     const resultFriendMessCount = await getMessCount.json() 
-    const pinnedMess = resultMess.filter((el: any) => el.pin === true)
-    if (pinnedMess.length !== 0) {
-        const resultPinnesMess = pinnedMess.map((el: Message) => {
-            if (el.text.length > 5) {
-                const newText = `${el.text.split('').slice(0, 5).join('')}...`
-                return {...el, text: newText}
-            } else {
-                if (el.text !== '') {
-                    return el
-                } else {
-                    return {...el, text: 'Фото'}
-                }
-            }
-        })
-        setPinMess({pinMessages: resultPinnesMess, messIndex: pinnedMess.length - 1, direction: 'down'})
-    }
     const myMess = resultMess.map((el: any) => {
         return {
             ...el,
@@ -71,6 +55,22 @@ const getMessages = async (trueParamEmail: string, setPinMess: Function, setMess
     }
     console.log(resultMessages)
     const resultMyMessages = decryptMess(resultMessages, trueEmail)
+    const pinnedMess = resultMyMessages.filter((el: any) => el.pin === true)
+    if (pinnedMess.length !== 0) {
+        const resultPinnesMess = pinnedMess.map((el: Message) => {
+            if (el.text.length > 5) {
+                const newText = `${el.text.split('').slice(0, 5).join('')}...`
+                return {...el, text: newText}
+            } else {
+                if (el.text !== '') {
+                    return el
+                } else {
+                    return {...el, text: 'Фото'}
+                }
+            }
+        })
+        setPinMess({pinMessages: resultPinnesMess, messIndex: pinnedMess.length - 1, direction: 'down'})
+    }
     console.log('Messages: ')
     console.log(resultMyMessages)
     setMessages(resultMyMessages.filter((el: Message) => el.text !== undefined))
