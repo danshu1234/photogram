@@ -156,7 +156,7 @@ const sendMess = async (type: string, inputMess: string, imageBase64: SendPhoto[
                                     base64: el.base64,
                                     id: '',
                                 }
-                            }), date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: [], votes: resultVotes, allUserVotes: []}]
+                            }), date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: [], votes: resultVotes, allUserVotes: [], voiceText: '', decryptVoiceText: false}]
                             newMess = resultNewMess
                             if (setMessages) {  
                                 setMessages(resultNewMess)
@@ -170,7 +170,7 @@ const sendMess = async (type: string, inputMess: string, imageBase64: SendPhoto[
                                     base64: el.base64,
                                     id: '',
                                 }
-                            }), date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: []}]
+                            }), date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: [], voiceText: '', decryptVoiceText: false}]
                             newMess = resultNewMess
                             if (setMessages) {
                                 setMessages(resultNewMess)
@@ -180,12 +180,12 @@ const sendMess = async (type: string, inputMess: string, imageBase64: SendPhoto[
                                 setMessages((prev: Message[]) => {
                                     if (prev) {
                                         if (fileName) {
-                                            const resultNewMess = [...prev, {user: trueEmail, text: fileName, photos: [], date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: []}] 
+                                            const resultNewMess = [...prev, {user: trueEmail, text: fileName, photos: [], date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: [], voiceText: '', decryptVoiceText: false}] 
                                             newMess = resultNewMess
                                             return resultNewMess
                                         } else {
                                             if (videoFile) {
-                                                const resultNewMess = [...prev, {user: trueEmail, text: videoId, photos: [], date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: []}] 
+                                                const resultNewMess = [...prev, {user: trueEmail, text: videoId, photos: [], date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: [], voiceText: '', decryptVoiceText: false}] 
                                                 newMess = resultNewMess
                                                 return resultNewMess
                                             } else {
@@ -289,20 +289,20 @@ const sendMess = async (type: string, inputMess: string, imageBase64: SendPhoto[
                                 base64: el.base64,
                                 id: '',
                             }
-                        }), date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: []}]
+                        }), date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: [], voiceText: '', decryptVoiceText: false}]
                         newMess = resultNewMess
                         if (setMessages && setInputMess) {
                             setInputMess('')
                             setMessages(resultNewMess)
                         }
                     } else if (type === 'file' && fileName) {
-                        const resultNewMess = [...messages, {user: trueEmail, text: fileName, photos: [], date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: []}]
+                        const resultNewMess = [...messages, {user: trueEmail, text: fileName, photos: [], date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: [], voiceText: '', decryptVoiceText: false}]
                         newMess = resultNewMess
                         if (setMessages) {
                             setMessages(resultNewMess)
                         }
                     } else {
-                        const resultNewMess = [...messages, {user: trueEmail, text: inputMess, photos: [], date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: []}]
+                        const resultNewMess = [...messages, {user: trueEmail, text: inputMess, photos: [], date: formattedDate, id: messId, ans: answMess, edit: false, typeMess: type, per: '', controls: false, pin: false, read: readMess, sending: true, emojies: false, reactions: [], voiceText: '', decryptVoiceText: false}]
                         newMess = resultNewMess
                         if (setMessages) {
                             setMessages(resultNewMess)

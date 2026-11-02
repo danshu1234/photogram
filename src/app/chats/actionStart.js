@@ -96,13 +96,6 @@ export const getUsers = async (trueParamEmail, setParticipantsChat, setAdmin) =>
     } 
 }
 
-export const getAllUsers = async (setAllUsers) => {
-  const allUsers = await fetch('http://localhost:4000/users-controller/get/all/users')
-  const resultUsers = await allUsers.json()
-  console.log('Here')
-  setAllUsers(resultUsers)
-}
-
 export const getBanArr = async (trueParamEmail, setUsersBan) => {
     const banArr = await fetch(`http://localhost:4000/chats-controller/get/ban/mess/${trueParamEmail}`)
     const resultBanArr = await banArr.json()

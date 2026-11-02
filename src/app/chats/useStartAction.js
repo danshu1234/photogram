@@ -4,10 +4,10 @@
 import { useEffect, useState } from "react"
 import { io } from "socket.io-client";
 import getUserChats from "../getChats";
-import { getMyBanArr, getUserPermAndSubs, zeroMess, openChat, getUsersChat, getChatId, getAllUsers, getUsers, getBanArr } from './actionStart'
+import { getMyBanArr, getUserPermAndSubs, zeroMess, openChat, getUsersChat, getChatId, getUsers, getBanArr } from './actionStart'
 import getMessages from './getMessages'
 
-const useStartAction = (trueParamEmail, trueEmail, secretKey, setMyBanArr, setChatId, setUsersChat, setAdmin, setAllUsers, setParticipantsChat, setMessages, setUserSubs, setMySubs, setPinMess, setUserPermMess, setUsersBan) => {
+const useStartAction = (trueParamEmail, trueEmail, secretKey, setMyBanArr, setChatId, setUsersChat, setAdmin, setParticipantsChat, setMessages, setUserSubs, setMySubs, setPinMess, setUserPermMess, setUsersBan) => {
 
     useEffect(() => {
         if (trueParamEmail !== '' && trueEmail !== '' && secretKey !== '') {
@@ -22,7 +22,6 @@ const useStartAction = (trueParamEmail, trueEmail, secretKey, setMyBanArr, setCh
             getChatId(trueParamEmail, setChatId)
             getUsersChat(trueParamEmail, trueEmail, setUsersChat)
             getUsers(trueParamEmail, setParticipantsChat, setAdmin)
-            getAllUsers(setAllUsers)
         }
     }, [trueParamEmail, trueEmail, secretKey])
 

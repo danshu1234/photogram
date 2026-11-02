@@ -2,7 +2,6 @@
 
 import { ChangeEvent, FC, RefObject, useEffect, useRef, useState } from "react"
 import UserInterface from "../UserInterface"
-import NameSearch from "../NameSearch";
 import sendMess from "./[email]/sendMess";
 import { Message, PhotoMess } from "@/app/Chat"
 

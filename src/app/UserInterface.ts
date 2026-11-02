@@ -25,6 +25,7 @@ interface UserInterface {
     userNotifs: string[],
     onlineStatus: {status: string, plat: string},
     keyWords: KeyWord[],
+    watchPhotos: string[],
 }
 
 export default UserInterface

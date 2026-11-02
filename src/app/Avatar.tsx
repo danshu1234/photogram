@@ -5,6 +5,7 @@ import styles from './Avatar.module.css'
 
 interface AvaProps {
     type: string,
+    setCutAva: Function,
 }
 
 const Avatar: FC<AvaProps> = (props) => {
@@ -37,7 +38,7 @@ const Avatar: FC<AvaProps> = (props) => {
             )}
             {props.type === 'edit' && (
                 <div className={styles.fileInputContainer}>
-                    <FileChanger setNewAva={setNewAva} newAva={newAva} setAva={setAva}/>
+                    <FileChanger setNewAva={setNewAva} newAva={newAva} setAva={setAva} setCutAva={props.setCutAva}/>
                     {ava !== '' ? <button onClick={async() => {
                         await fetch('http://localhost:4000/users-controller/delete/avatar', {
                             method: "PATCH",

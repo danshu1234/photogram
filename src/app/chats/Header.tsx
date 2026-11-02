@@ -19,15 +19,57 @@ interface HeaderProps{
     messages: Message[] | null;
     myBanArr: string[] | null;
     setMyBanArr: Function;
-    allUsers: UserInterface[];
     setEntrants: Function;
     setBonuceAction: Function;
+    callPerm: string | null;
+    banCallUsers: string[] | null;
+    setBanCallUsers: Function;
 }
 
 const Header: FC <HeaderProps> = (props) => {
 
     let banBtn;
     let showUsers;
+    let callBtnShow;
+    let callPermBtn;
+
+    const changeCallPerm = async (allow: string) => {
+        const trueParamEmail = props.trueParamEmail
+        await fetch('http://localhost:4000/users-controller/change/call/perm', {
+            method: "PATCH",
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ trueParamEmail, allow }),
+            credentials: 'include',
+        })
+    }
+
+    if (props.trueParamEmail.includes('@') && props.trueParamEmail !== props.trueEmail) {
+        if (props.banCallUsers) {
+            if (props.banCallUsers.includes(props.trueParamEmail)) {
+                callPermBtn = <button onClick={async(e) => {
+                    e.stopPropagation()
+                    await changeCallPerm('allow')
+                    props.setBanCallUsers(props.banCallUsers?.filter(el => el !== props.trueParamEmail))
+                }}>Разрешить звонить</button>
+            } else {
+                callPermBtn = <button onClick={async(e) => {
+                    e.stopPropagation()
+                    await changeCallPerm('notAllow')
+                    if (props.banCallUsers) {
+                        props.setBanCallUsers([...props.banCallUsers, props.trueParamEmail])
+                    }
+                }}>Запретить звонить</button>
+            }
+        }
+    }
+
+    if (props.trueEmail !== props.trueParamEmail && props.trueParamEmail.includes('@')) {
+        if (props.callPerm === 'OK') {
+            callBtnShow = <button onClick={() => window.open(`/call/${props.trueParamEmail}`, '_blank')}>Позвонить</button>
+        }
+    }
 
     if (props.trueEmail !== props.trueParamEmail) {
         if (Array.isArray(props.myBanArr)) {
@@ -40,7 +82,7 @@ const Header: FC <HeaderProps> = (props) => {
     }
 
     if (props.participantsChat) {
-        if (!props.trueParamEmail.includes('@') && props.allUsers.length !== 0) {
+        if (!props.trueParamEmail.includes('@')) {
             showUsers = <p onClick={() => props.setEntrants(true)}>Участники</p>
         }
     }
@@ -48,7 +90,8 @@ const Header: FC <HeaderProps> = (props) => {
     return (
         <div className="chat-header">
             <NameChat trueParamEmail={props.trueParamEmail} trueEmail={props.trueEmail}/>
-            {(props.trueEmail !== props.trueParamEmail && props.trueParamEmail.includes('@')) ? <button onClick={() => window.open(`/call/${props.trueParamEmail}`, '_blank')}>Позвонить</button> : null}
+            {callBtnShow}
+            {callPermBtn}
             {(props.trueEmail !== props.trueParamEmail && props.trueParamEmail.includes('@')) ? <div className="online-status">
                 <span className={`status-dot ${props.onlineStatus === 'Online' ? 'online' : 'offline'}`}></span>
                 <span>{props.onlineStatus}</span>

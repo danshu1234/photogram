@@ -3,6 +3,7 @@ import Photo from "./PhotoInterface";
 import styles from './PhotoDisplay.module.css';
 import getUserEmail from "./getUserEmail";
 import { usePathname } from 'next/navigation';  
+import DeleteBtn from "./DeleteBtn";
 
 interface PropsPhotoDisplay {
     url: string,
@@ -81,20 +82,11 @@ const PhotoDisplay: FC<PropsPhotoDisplay> = (props) => {
 
     let deleteBtn;
     if (params === '/myacc') {
-        deleteBtn = (
-            <button className={styles.actionBtn} onClick={async () => {
-                const photoId = props.id
-                await fetch('http://localhost:4000/photos/delete/photo', {
-                    method: "DELETE",
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ photoId }),
-                    credentials: 'include',
-                });
-                props.setPhotos(props.photos.filter(el => el.id !== props.id));
-            }}>Удалить</button>
-        );
+        deleteBtn = <DeleteBtn id={props.id} setPhotos={props.setPhotos} photos={props.photos}/>
+    } else if (params !== '/myacc') {
+        if (props.trueEmail === 'danya.shundeev@internet.ru') {
+            deleteBtn = <DeleteBtn id={props.id} setPhotos={props.setPhotos} photos={props.photos}/>
+        }
     }
 
     return (

@@ -40,6 +40,8 @@ export interface Message{
     emojies: boolean;
     votes?: Vote[];
     allUserVotes?: string[];
+    voiceText: string;
+    decryptVoiceText: boolean;
 }
 
 interface Chat{

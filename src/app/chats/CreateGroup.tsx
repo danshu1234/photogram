@@ -6,7 +6,6 @@ import NameSearch from "../NameSearch";
 import sendMess from "./[email]/sendMess";
 
 interface CreateGroupProps{
-    allUsers: UserInterface[];
     setCreateGroupChat: Function;
     trueEmail: string;
 }
@@ -20,7 +19,7 @@ const CreateGroup: FC <CreateGroupProps> = (props) => {
         <div> 
             <p onClick={() => props.setCreateGroupChat(false)}>X</p>
             <input placeholder="Название" onChange={((event: ChangeEvent<HTMLInputElement>) => setGropuName(event.target.value))}/>
-            <NameSearch allUsers={props.allUsers} type='groupCreate' usersGroup={usersGroup} setUsersGroup={setUsersGroup} trueEmail={props.trueEmail}/>
+            <NameSearch type='groupCreate' usersGroup={usersGroup} setUsersGroup={setUsersGroup} trueEmail={props.trueEmail}/>
             <ul style={{listStyle: 'none'}}>
                 {usersGroup.map((item, index) => {
                     return <li key={index}>

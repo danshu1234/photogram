@@ -21,6 +21,10 @@ import Call from "../Call";
 import useOnlineStatus from "../useOnlineStatus"
 import useCheckPrivateKey from "../useCheckPrivateKey";
 import getNotifsMess from "../getNotifsMess"
+import getAllPhotosAndSort from './getPosts'
+import useActValues from './useActValues'
+import TypeContent from "../TypeContent";
+import TextPostInter from "../TextPostInter";
 
 export default function Home() {
 
@@ -62,6 +66,13 @@ export default function Home() {
     getMyNotifs()
   }, [])
 
+
+  const actNominalPhotoCount = useRef<number>(0)
+  const actMoreTextBtn = useRef<boolean>(null)
+  const actTextPosts = useRef<Photo[]>(null)
+  const actAllText = useRef<Photo[]>(null)
+  const actTextIndex = useRef<{start: number, finish: number}>({start: 0, finish: 0})
+  const actTypeContent = useRef<string>(null)
   const actMoreBtn = useRef<boolean>(null)
   const actTrueEmail = useRef<string>('')
   const actPhotos = useRef<Photo[]>(null)
@@ -71,6 +82,8 @@ export default function Home() {
 
   const [socketId, setSocketId] = useState <string> ('')
   
+  const [nominalPhotoCount, setNominalPhotoCount] = useState <number> (0)
+  const [typeContent, setTypeContent] = useState <string> ('Фото')
   const [activeKeyWord, setActiveKeyWord] = useState <string> ('rec')
   const [keyWords, setKeyWords] = useState <KeyWord[] | null> (null)
   const [messCount, setMessCount] = useState <number> (0)
@@ -82,10 +95,12 @@ export default function Home() {
 
   const [opacity, setOpacity] = useState <{all: number, sub: number}> ({all: 1, sub: 0.6})
 
-  const [allUsers, setAllUsers] = useState <UserInterface[]> ([])
-
   const [keyWordPhotos, setKeyWordPhotos] = useState <{label: string, photos: Photo[]}[] | null> (null)
   const [allPhotos, setAllPhotos] = useState <Photo[] | null> ([])
+  const [textPosts, setTextPosts] = useState <Photo[] | null> (null)
+  const [moreTextBtn, setMoreTextBtn] = useState <boolean> (true)
+  const [allText, setAllText] = useState <Photo[] | null> ([])
+  const [textIndex, setTextIndex] = useState <{start: number, finish: number}> ({start: 0, finish: 6})
   const [photoIndex, setPhotoIndex] = useState <{start: number, finish: number}> ({start: 0, finish: 6})
   const [moreBtn, setMoreBtn] = useState <boolean> (true)
 
@@ -95,77 +110,20 @@ export default function Home() {
 
   const [photos, setPhotos] = useState <Photo[] | null> (null)
 
+  const {} = useActValues(actPhotos, photos, actAllPhotos, allPhotos, actPhotoIndex, photoIndex, actTrueEmail, trueEmail, actMoreBtn, moreBtn, actTypeContent, typeContent, actTextPosts, textPosts, actAllText, allText, actTextIndex, textIndex, actMoreTextBtn, moreTextBtn, nominalPhotoCount, actNominalPhotoCount)
+
   let photosList;
   let notifsList;
   let subsListBtn;
   let feechWindow;
   let showKeyWords;
 
-  const getAllPhotosAndSort = async () => {
-    const start = actPhotoIndex.current?.start
-    const finish = actPhotoIndex.current?.finish
-    const allPhotosRes = await fetch('http://localhost:4000/photos/all', {
-      method: "POST",
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ start, finish }),
+  const getMySubs = async () => {
+    const getMySubs = await fetch('http://localhost:4000/users-controller/get/subs/user', {
+      method: "GET",
       credentials: 'include',
     })
-    const resultPhotosArr = await allPhotosRes.json()
-    console.log(resultPhotosArr)
-    let resultArr = []
-    for (let item of resultPhotosArr.resultPhotos) {
-      const findUser = allUsers.find(el => el.email === item.email)
-      if (findUser?.open === true) {
-        resultArr.push(item)
-      } else {
-        if (findUser?.permUsers.includes(actTrueEmail.current) || item.email === actTrueEmail.current) {
-          resultArr.push(item)
-        }
-      }
-    }
-    const finalArr = resultArr.map(el => {
-      return {
-        ...el,
-        photoIndex: 0,
-        bonuce: false,
-      }
-    })
-    if (resultPhotosArr.newRecPhoto === true) {
-      setPhotoIndex({start: 0, finish: 6})
-    }
-    let resultPhotos = []
-    if (actPhotos.current && actAllPhotos.current) {
-      setPhotos([...actPhotos.current, ...finalArr])
-      setAllPhotos([...actAllPhotos.current, ...finalArr])
-      resultPhotos = [...actPhotos.current, ...finalArr]
-    } else {
-      setPhotos(finalArr)
-      setAllPhotos(finalArr)
-      resultPhotos = [...finalArr]
-    }
-      if (resultPhotosArr.allLength - resultPhotos.length) {
-        setPhotoIndex({start: actPhotoIndex.current.start + 6, finish: actPhotoIndex.current.finish + 6})
-      } else if (resultPhotosArr.allLength - resultPhotos.length === 2) {
-        setPhotoIndex({start: actPhotoIndex.current.start + 6, finish: actPhotoIndex.current.finish + 5})
-      } else if (resultPhotosArr.allLength - resultPhotos.length === 1) {
-        setPhotoIndex({start: actPhotoIndex.current.start + 6, finish: actPhotoIndex.current.finish + 4})
-      } else if (resultPhotosArr.allLength - resultPhotos.length === 0) {
-        setMoreBtn(false)
-      }
-  }
-
-  
-  const getMySubs = async () => {
-    const getAllUsers = await fetch('http://localhost:4000/users-controller/get/all/users')
-    const resultUsers = await getAllUsers.json()
-    let resultSubs = []
-    for (let item of resultUsers) {
-      if (item.subscribes.includes(trueEmail)) {
-        resultSubs.push(item.email)
-      }
-    }
+    const resultSubs = await getMySubs.json()
     if (resultSubs.length !== 0) {
       if (photos !== null) {
         let resultArr = []
@@ -211,18 +169,13 @@ export default function Home() {
   }, [photos])
 
   useEffect(() => {
-    if (allUsers.length !== 0 && trueEmail !== '') {
-      getAllPhotosAndSort()
+    if (trueEmail !== '') {
+      getAllPhotosAndSort(actPhotoIndex, 'postsPhotos', actTrueEmail, setPhotoIndex, setAllPhotos, setPhotos, setMoreBtn, actAllPhotos, actPhotos, nominalPhotoCount, setNominalPhotoCount)
+      getAllPhotosAndSort(actTextIndex, 'postsText', actTrueEmail, setTextIndex, setAllText, setTextPosts, setMoreTextBtn, actAllText, actTextPosts, nominalPhotoCount, setNominalPhotoCount)
     }
-  }, [allUsers, trueEmail])
+  }, [trueEmail])
 
   useEffect(() => {
-    const getAllUsers = async () => {
-      const allUsers = await fetch('http://localhost:4000/users-controller/get/all/users')
-      const resultUsers = await allUsers.json()
-      setAllUsers(resultUsers)
-    }
-    getAllUsers()
     getUserLabels()
   }, [])
 
@@ -243,24 +196,9 @@ export default function Home() {
   }, [])
 
   useEffect(() => {
-    actPhotos.current = photos
-  }, [photos])
-
-  useEffect(() => {
-    actAllPhotos.current = allPhotos
-  }, [allPhotos])
-
-  useEffect(() => {
-    actPhotoIndex.current = photoIndex
-  }, [photoIndex])
-
-  useEffect(() => {
-    actTrueEmail.current = trueEmail
-  }, [trueEmail])
-
-  useEffect(() => {
-    actMoreBtn.current = moreBtn
-  }, [moreBtn])
+    console.log('Text posts: ')
+    console.log(textPosts)
+  }, [textPosts])
 
   useEffect(() => {
     
@@ -304,8 +242,15 @@ export default function Home() {
   const handleScroll = () => {
     console.log('Скролл страницы!')
     if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 1) {
-      if (actMoreBtn.current === true) {
-        getAllPhotosAndSort()
+      if (actTypeContent.current === 'Фото') {
+        if (actMoreBtn.current === true) {
+          console.log('HEREEEEEEEE')
+          getAllPhotosAndSort(actPhotoIndex, 'postsPhotos', actTrueEmail, setPhotoIndex, setAllPhotos, setPhotos, setMoreBtn, actAllPhotos, actPhotos, actNominalPhotoCount.current, setNominalPhotoCount)
+        }
+      } else {
+        if (actMoreTextBtn.current === true) {
+          getAllPhotosAndSort(actTextIndex, 'postsText', actTrueEmail, setTextIndex, setAllText, setTextPosts, setMoreTextBtn, actAllText, actTextPosts, actNominalPhotoCount.current, setNominalPhotoCount)
+        }
       }
     }
   }
@@ -317,6 +262,11 @@ export default function Home() {
     window.removeEventListener('scroll', handleScroll)
   };
 }, []);
+
+  useEffect(() => {
+    console.log('PHOTO INDEX: ')
+    console.log(photoIndex)
+  }, [photoIndex])
 
 
   useEffect(() => {
@@ -376,21 +326,27 @@ export default function Home() {
     }
   }
 
-  if (photos === null) {
-    photosList = <div style={{
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      height: '200px',
-      width: '100%'
-    }}>
-      <RingLoader/>
-    </div>
-    } else {
-      if (photos.length !== 0 && trueEmail !== '') {
-      photosList = <List photos={photos} setPhotos={setPhotos} setSavePhotos={setSavePhotos} setSharePost={setSharePost} trueEmail={trueEmail}/>
-    } else {
-      photosList = <h2 className={styles.noPhotos}>Фото не найдены</h2>
+  if (typeContent === 'Фото') {
+      if (photos === null) {
+        photosList = <div style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          height: '200px',
+          width: '100%'
+        }}>
+        <RingLoader/>
+      </div>
+      } else {
+        if (photos.length !== 0 && trueEmail !== '') {
+        photosList = <List photos={photos} setPhotos={setPhotos} setSavePhotos={setSavePhotos} setSharePost={setSharePost} trueEmail={trueEmail}/>
+      } else {
+        photosList = <h2 className={styles.noPhotos}>Фото не найдены</h2>
+      }
+    }
+  } else if (typeContent === 'Текстовые посты') {
+      if (textPosts) {
+        photosList = <TextPostInter textPosts={textPosts}/>
     }
   }
 
@@ -421,11 +377,11 @@ export default function Home() {
         <Call/>
         {subsListBtn}
         <Search/>
-        <NameSearch allUsers={allUsers} type="users"/>
+        <NameSearch type="users"/>
         {showKeyWords}
         {feechWindow}
+        <TypeContent typeContent={typeContent} setTypeContent={setTypeContent}/>
         {photosList}
-        {(moreBtn && photos && activeKeyWord === 'rec') ? <p onClick={getAllPhotosAndSort} style={{marginTop: '15px', cursor: 'pointer', color: 'blue', opacity: '0.5'}}>Показать больше</p> : null}
       </main>
       </div> : <RingLoader/>}
     </div>

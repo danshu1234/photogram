@@ -110,22 +110,54 @@ const Files: FC = () => {
         if (resultPhotos !== null) {
             if (resultPhotos.length !== 0) {
                 showFiles = <ul>
-                    {resultPhotos.map((item, index) => <li key={index}><img src={item.url} width={100} height={100} onClick={async() => {
-                        setBigPhoto('loading')
-                        const messId = item.messId
-                        const photoId = item.photoId
-                        const bigPhoto = await fetch('http://localhost:4000/chats-controller/big/photo', {
-                            method: "POST",
-                            headers: {
-                                'Content-Type': 'application/json',
-                            },     
-                            body: JSON.stringify({ trueParamEmail, messId, photoId }),
-                            credentials: 'include',
-                        })
-                        const resultBigPhoto = await bigPhoto.blob()
-                        const imageUrl = URL.createObjectURL(resultBigPhoto)
-                        setBigPhoto({messId: messId, photoId: item.photoId, url: imageUrl, user: item.user, date: item.date})
-                    }}/></li>)}
+                    {resultPhotos.map((item, index) => {
+                        let photoShow;
+
+                        if (item.url !== '') {
+                            photoShow = <li key={index}><img src={item.url} width={100} height={100} onClick={async() => {
+                                setBigPhoto('loading')
+                                const messId = item.messId
+                                const photoId = item.photoId
+                                const bigPhoto = await fetch('http://localhost:4000/chats-controller/big/photos', {
+                                    method: "POST",
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                    },     
+                                    body: JSON.stringify({ trueParamEmail, messId, photoId }),
+                                    credentials: 'include',
+                                })
+                                const resultBigPhoto = await bigPhoto.blob()
+                                const imageUrl = URL.createObjectURL(resultBigPhoto)
+                                setBigPhoto({messId: messId, photoId: item.photoId, url: imageUrl, user: item.user, date: item.date})
+                            }}/></li>
+                        } else {
+                            photoShow = <li key={index}><img src='/images/free-icon-graduation-pictures-8924667.png' width={100} height={100} onClick={async() => {
+                                const messId = item.messId
+                                const photoId = item.photoId
+                                const base64 = await fetch('http://localhost:4000/chats-controller/get/photo/by/id', {
+                                    method: "POST",
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                    },     
+                                    body: JSON.stringify({ trueParamEmail, messId, photoId }),
+                                    credentials: 'include',
+                                })
+                                const resultBase64 = await base64.text()
+                                const newPhotos = resultPhotos.map(el => {
+                                    if (el.photoId === item.photoId) {
+                                        return {
+                                            ...el,
+                                            url: resultBase64,
+                                        }
+                                    } else {
+                                        return el
+                                    }
+                                })
+                                setResultPhotos(newPhotos)
+                            }}/></li>
+                        }
+                        return photoShow
+                    })}
                 </ul>
             } else {
                 showFiles = <h2>В этом чате пока нет фото</h2>
@@ -267,6 +299,11 @@ const Files: FC = () => {
             getFiles()
         }
     }, [trueEmail, trueParamEmail])
+
+    useEffect(() => {
+        console.log('Result photossssssssss: ')
+        console.log(resultPhotos)
+    }, [resultPhotos])
     
 
     return (

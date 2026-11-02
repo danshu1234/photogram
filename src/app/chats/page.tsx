@@ -1,39 +1,91 @@
 'use client'
 
-import { ChangeEvent, FC, useEffect, useRef, useState } from "react"
+import { ChangeEvent, FC, Ref, useEffect, useRef, useState } from "react"
 import useGetEmail from "../useGetEmail"
 import Chat from "../Chat"
-import { io } from "socket.io-client";
 import Message from "../../../server-for-photogram/src/Message";
 import UserInterface from "../UserInterface"
 import useCheckReg from "../CheckReg";
 import styles from './Chats.module.css';
 import Call from "../Call";
 import useOnlineStatus from "../useOnlineStatus";
-import NameSearch from "../NameSearch";
 import decryptMess from "./decrpytMess";
 import useCheckPrivateKey from '../useCheckPrivateKey'
 import { QRCodeSVG } from "qrcode.react";
-import buildFormData from "./[email]/formDataBuild";
-import getMessIdAndDate from "../getMessIdAndDate";
-import nacl from "tweetnacl";
-import { decodeBase64 } from "tweetnacl-util";
-import encryptMess from "./encryptMess";
-import getNotifsMess from "../getNotifsMess";
 import CreateGroup from "./CreateGroup";
-import exitChat from "./[email]/LeaveChat";
-import sendMess from "./[email]/sendMess";
 import getChats from './getChatsUser'
-import getUserChats from "../getChats";
-import { getAllUsers } from "./actionStart";
 import ChatDisplay from "./ChatDisplay";
 import useSocketChats from './useSocketChats'
 import sortChats from "./sortChats";
+import SearchChat from "./SearchChat";
 
 export interface MessageWithBonuce extends Message{
     origUser: string;
     origId: string;
     origChatId: string;
+}
+
+export const getChatsUser = async (trueEmail: string, setChats: Function, setAllChats: Function, prevEmail?: string) => {
+    let resChats: any = []
+    if (prevEmail) {
+        const resultChats = await getChats()
+        resChats = resultChats
+    } else {
+        const resultChats: any = await getChats()
+        if (resultChats.length !== 0) {
+            const resultMyChats = resultChats.map((el: any) => {
+                const resultMess = decryptMess(el.messages, trueEmail)
+                const checkAllText = resultMess.every((element: any) => element.text === undefined)
+                if (checkAllText === true) {
+                    return false
+                } else {
+                    return {
+                        ...el,
+                        messages: resultMess,
+                    }
+                }
+            })
+        resChats = resultMyChats.filter((el: any) => el !== false)
+        console.log(resChats)
+        } else {
+            resChats = resultChats
+        }
+    }
+    const userChats = resChats.map((el: any) => el.user).filter((el: any) => el.includes('@'))
+    const chatsUsers = await fetch('http://localhost:4000/users-controller/get/chats/users', {
+        method: "POST",
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ userChats }),
+    })
+    const resutChatsUsers = await chatsUsers.json()
+    console.log('ALL USERS: ')
+    console.log(resutChatsUsers)
+    console.log('CHATS: ')
+    console.log(resChats)
+    if (resChats.length !== 0) {
+        const finalChats = resChats.map((el: Chat) => {
+            const findUser = resutChatsUsers.find((element: UserInterface) => element.email === el.user)
+            if (findUser) {
+                return {
+                    ...el,
+                    avatar: findUser.avatar
+                }
+            } else {
+                return {
+                    ...el,
+                    avatar: el.avatar,
+                }
+            }
+        })
+        const newChats = sortChats(finalChats)
+        setChats(newChats)
+        setAllChats(newChats)
+    } else {
+        setChats(resChats)
+        setAllChats(resChats)
+    }
 }
 
 const Chats: FC = () => {
@@ -46,11 +98,12 @@ const Chats: FC = () => {
 
     const { trueEmail, setTrueEmail } = useGetEmail()
     
-    const [allUsers, setAllUsers] = useState <UserInterface[]> ([])
+    const [searchEmail, setSerachEmail] = useState <string> ('')
     const [createGroupChat, setCreateGroupChat] = useState <boolean> (false)
     const [shareMess, setShareMess] = useState<MessageWithBonuce | null>(null)
     const [basePerm, setBasePerm] = useState<string>('')
     const [changePerm, setChangePerm] = useState<string>('')
+    const [allChats, setAllChats] = useState <Chat[] | null> (null)
     const [chats, setChats] = useState<Chat[] | null>(null)  
     const [deleteWarn, setDeleteWarn] = useState <{friendEmail: string, friendDel: boolean} | null> (null)
     const [typing, setTyping] = useState <string> ('')
@@ -59,7 +112,6 @@ const Chats: FC = () => {
 
 
     const trueEmailRef = useRef(trueEmail)
-    const allUsersRef = useRef(allUsers)
 
     const {} = useSocketChats(setSocketId, setChats, setTyping, setTrueEmail, sortChats, trueEmailRef)
 
@@ -70,7 +122,7 @@ const Chats: FC = () => {
     let createGroupInter;
 
     if (createGroupChat) {
-        createGroupInter = <CreateGroup allUsers={allUsers} setCreateGroupChat={setCreateGroupChat} trueEmail={trueEmail}/>
+        createGroupInter = <CreateGroup setCreateGroupChat={setCreateGroupChat} trueEmail={trueEmail}/>
     } else {
         createGroupInter = <p onClick={() => setCreateGroupChat(true)}>Создать чат</p>
     }
@@ -118,55 +170,6 @@ const Chats: FC = () => {
             </select>
             {saveChangePermBtn}
         </div>
-    }
-
-    const getChatsUser = async (prevEmail?: string) => {
-        let resChats: any = []
-        if (prevEmail) {
-            const resultChats = await getChats()
-            resChats = resultChats
-        } else {
-            const resultChats: any = await getChats()
-            console.log(resultChats)
-            if (resultChats.length !== 0) {
-                const resultMyChats = resultChats.map((el: any) => {
-                    const resultMess = decryptMess(el.messages, trueEmailRef.current)
-                    const checkAllText = resultMess.every((element: any) => element.text === undefined)
-                    if (checkAllText === true) {
-                        return false
-                    } else {
-                        return {
-                            ...el,
-                            messages: resultMess,
-                        }
-                    }
-                })
-            resChats = resultMyChats.filter((el: any) => el !== false)
-            console.log(resChats)
-            } else {
-                resChats = resultChats
-            }
-        }
-        if (resChats.length !== 0) {
-            const finalChats = resChats.map((el: Chat) => {
-                const findUser = allUsersRef.current.find((element: UserInterface) => element.email === el.user)
-                if (findUser) {
-                    return {
-                        ...el,
-                        avatar: findUser.avatar
-                    }
-                } else {
-                    return {
-                        ...el,
-                        avatar: el.avatar,
-                    }
-                }
-            })
-            const newChats = sortChats(finalChats)
-            setChats(newChats)
-        } else {
-            setChats(resChats)
-        }
     }
 
     const pinUnpinChat = async (user: string, pin: boolean) => {
@@ -229,10 +232,10 @@ const Chats: FC = () => {
     }
 
     useEffect(() => {
-        if (trueEmail !== '' && allUsers.length !== 0) {
-            getChatsUser()
+        if (trueEmail !== '') {
+            getChatsUser(trueEmail, setChats, setAllChats)
         }
-    }, [trueEmail, allUsers])
+    }, [trueEmail])
 
 
     useEffect(() => {
@@ -242,14 +245,9 @@ const Chats: FC = () => {
         }
     }, [])
 
-
     useEffect(() => {
         trueEmailRef.current = trueEmail
     }, [trueEmail])
-
-    useEffect(() => {
-        allUsersRef.current = allUsers
-    }, [allUsers])
 
     useEffect(() => {
         if (typing !== '') {
@@ -290,10 +288,6 @@ const Chats: FC = () => {
     }, [socketId, trueEmail])
 
     useEffect(() => {
-        getAllUsers(setAllUsers)
-    }, [])
-
-    useEffect(() => {
         console.log(deleteWarn)
     }, [deleteWarn])
     
@@ -305,12 +299,12 @@ const Chats: FC = () => {
                 {showChangePerm}
             </div>
             <h3 onClick={() => window.location.href='/bot'}>AI-Chat</h3>
-            {chats ? <NameSearch allUsers={chats} type="chats" trueEmail={trueEmail}/> : null}
             {(showPrivateKey === true && secretKey) ? <div>
                 <p onClick={() => setShowPrivateKey(false)}>X</p>
                 <p>Отсканируйте QR код на мобильном устройстве для синхронизации сообщений</p>
                 <QRCodeSVG value={secretKey} size={256}/>
             </div> : <p onClick={() => setShowPrivateKey(true)}>Синхронизация сообщений</p>}
+            <SearchChat searchEmail={searchEmail} chats={chats} setChats={setChats} allChats={allChats} setSerachEmail={setSerachEmail}/>
             {showChats}
             {createGroupInter}
             {deleteWarn ? <div>

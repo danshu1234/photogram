@@ -42,6 +42,22 @@ const useCheckReg = () => {
                     setIsCheck(true)
                 }
             }
+
+            const checkBanUser = async () => {
+                const userBanCheck = await fetch('http://localhost:4000/authorization-controller/check/ban/user', {
+                    method: "POST",
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',
+                })
+                const resultUserBanCheck = await userBanCheck.text()
+                if (resultUserBanCheck === 'Ban') {
+                    localStorage.removeItem('photogram-enter-refresh')
+                    window.location.reload()
+                }
+            }
+            checkBanUser()
             checkToken()
     }, [])
 

@@ -151,6 +151,7 @@ const ChatDisplay: FC <ChatDisplayProps> = (props) => {
                                 </div>
                             </div>
                             <div className={styles.chatActions}>
+                                <p>{String(new Date(Number(item.messages[item.messages.length - 1].id)).getHours()).padStart(2, '0')}:{String(new Date(Number(item.messages[item.messages.length - 1].id)).getMinutes()).padStart(2, '0')}</p>
                                 {item.pin === false ? 
                                     <button 
                                         className={styles.pinButton}

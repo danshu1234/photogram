@@ -29,6 +29,8 @@ const getMessages = async (trueParamEmail: string, setPinMess: Function, setMess
             controls: false,
             sending: false,
             emojies: false,
+            voiceText: '',
+            decryptVoiceText: false,
         }
     })
     let resultMessages: any[] = myMess.map((el: any) => {

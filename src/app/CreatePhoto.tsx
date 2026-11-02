@@ -1,5 +1,7 @@
 import { ChangeEvent, FC, useState } from "react";
 import './CreatePhoto.css'; 
+import getDate from './getDate'
+import Photo from "./PhotoInterface";
 
 interface CreateProps {
     setIsModal: (value: boolean) => void;
@@ -30,11 +32,7 @@ const CreatePhoto: FC<CreateProps> = (props) => {
     const createNewPhoto = async () => {
         if (photo === null) return;
 
-        const date = new Date(); 
-        const day = date.getDate()
-        const month = String(date.getMonth() + 1).padStart(2, '0'); 
-        const year = date.getFullYear();
-        const result = `${day}.${month}.${year}`;
+        const result = getDate()
 
         const userPostNotifs = await fetch('http://localhost:4000/users-controller/user/get/notifs', {
             method: "GET",
@@ -48,9 +46,11 @@ const CreatePhoto: FC<CreateProps> = (props) => {
 
         const formData = new FormData()
 
+        const id = Date.now().toString()
+
         if (photo !== null) {
             formData.append('photo', photo.file)
-            formData.append('id', Date.now().toString())
+            formData.append('id', id)
             formData.append('date', result)
             formData.append('userPostNotifs', JSON.stringify(resultUserPostNotifs))
         }
@@ -61,9 +61,11 @@ const CreatePhoto: FC<CreateProps> = (props) => {
             credentials: 'include',
         });
 
-        if (createPhoto.ok) {
-            props.setIsModal(false);
-            window.location.reload();
+        const resultCreatePhoto = await createPhoto.text()
+
+        if (resultCreatePhoto === 'OK') {
+            props.setIsModal(false)
+            window.location.reload()
         }
     };
 

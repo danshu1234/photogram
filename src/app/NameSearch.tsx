@@ -5,7 +5,6 @@ import styles from './NameSearch.module.css'
 import sendMess from "./chats/[email]/sendMess";
 
 interface NameSearchProps{
-    allUsers: any[],
     type: string,
     usersGroup?: string[];
     trueEmail?: string;
@@ -54,8 +53,6 @@ const NameSearch: FC<NameSearchProps> = (props) => {
                         userShow = <p onClick={() => {
                             if (props.type === 'users') {
                                 window.location.href=`${item.email}`
-                            } else if (props.type === 'chats') {
-                                window.location.href=`chats/${item.user}`
                             } else if (props.type === 'groupCreate') {
                                 if (props.usersGroup && props.setUsersGroup) {
                                     if (props.trueEmail !== item.email) {
@@ -79,29 +76,6 @@ const NameSearch: FC<NameSearchProps> = (props) => {
         }
     }
 
-    useEffect(() => {
-        console.log(props.allUsers)
-    }, [])
-    
-    useEffect(() => {
-        console.log(`Email: ${props.trueEmail}`)
-    }, [])
-
-    useEffect(() => {
-        if (nameInput === '') {
-            setUsersList(null)
-        } else {
-            if (props.type === 'users' || props.type === 'groupCreate' || props.type === 'participAdd') {
-                const filteredUsers = props.allUsers.filter(el => el.name.includes(nameInput))
-                setUsersList(filteredUsers)
-            } else {
-                const filteredUsers = props.allUsers.filter(el => el.user.includes(nameInput))
-                setUsersList(filteredUsers)
-            }
-        }
-    }, [nameInput])
-
-
     return (
         <div className={styles.nameSearchContainer}>
             <input
@@ -109,6 +83,19 @@ const NameSearch: FC<NameSearchProps> = (props) => {
               placeholder="Поиск по имени"
               onChange={(event: ChangeEvent<HTMLInputElement>) => setNameInput(event.target.value)}
             />
+            <button onClick={async() => {
+                if (nameInput !== '') {
+                    const users = await fetch('http://localhost:4000/users-controller/get/users/by/name', {
+                        method: "POST",
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ nameInput })
+                    })
+                    const resultUsers = await users.json()
+                    setUsersList(resultUsers)
+                }
+            }}>Найти</button>
             {showUsers}
         </div>
     )

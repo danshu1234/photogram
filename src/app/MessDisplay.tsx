@@ -55,6 +55,17 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
         }
     }
 
+    const changeDecryptStatus = (messages: Message[], item: Message, voicetext: string) => {
+        const resultMessages = messages.map(el => {
+            if (el.id === item.id) {
+                return {...el, voiceText: voicetext, decryptVoiceText: true}
+            } else {
+                return el
+            }
+        })
+        props.setMessages(resultMessages)
+    }
+
     const openMessControls = (messId: string) => {
         if (props.messages) {
             const newMess = props.messages.map(el => {
@@ -73,6 +84,11 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
             props.setMessages(newMess)
         }
     }
+
+    useEffect(() => {
+        console.log('Result messagesssssssssss: ')
+        console.log(props.messages)
+    }, [props.messages])
 
     const reaction = async (messId: string, emoji: string, type: string) => {
         let reactionsMess: any[] = []
@@ -312,12 +328,75 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
                 }
 
                 let readStaus;
+                let decryptVoiceTextShow;
+
+                if (item.typeMess === 'voice') {
+                    if (!item.decryptVoiceText) {
+                        decryptVoiceTextShow = <p onClick={async(e) => {
+                            e.stopPropagation()
+                            
+                            if (props.messages) {
+                                changeDecryptStatus(props.messages, item, 'Расшифровка...')
+                            }
+
+                            const clean = item.text.replace(/^data:audio\/\w+;base64,/, '');
+
+                            const binary = atob(clean);
+                            const bytes = new Uint8Array(binary.length);
+                            for (let i = 0; i < binary.length; i++) {
+                                bytes[i] = binary.charCodeAt(i);
+                            }
+
+                            const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+                            const audioBuffer = await audioCtx.decodeAudioData(bytes.buffer);
+
+                            const targetRate = 16000;
+                            const offlineCtx = new OfflineAudioContext(
+                                1,
+                                Math.ceil(audioBuffer.duration * targetRate),
+                                targetRate
+                            );
+                            const source = offlineCtx.createBufferSource();
+                            source.buffer = audioBuffer;
+                            source.connect(offlineCtx.destination);
+                            source.start();
+
+                            const rendered = await offlineCtx.startRendering();
+
+                            await audioCtx.close();
+                            const resultAudio = rendered.getChannelData(0)
+                            const { pipeline, env } = await import('@xenova/transformers');
+                            env.allowLocalModels = false;
+                            env.allowRemoteModels = true;
+                            env.remoteHost = 'https://huggingface.co/';
+                            env.remotePathTemplate = '{model}/resolve/{revision}/';
+                            env.backends.onnx.logLevel
+                    
+                            const transcriber = await pipeline(
+                                'automatic-speech-recognition',
+                                'Xenova/whisper-small'
+                            )       
+                            const result = await transcriber(resultAudio, {
+                                language: 'russian',
+                                task: 'transcribe',
+                                chunk_length_s: 30,
+                                stride_length_s: 5,
+                            });
+                            if (props.messages) {
+                                const text = Array.isArray(result) ? result[0].text : result.text;
+                                changeDecryptStatus(props.messages, item, text)
+                            }
+                        }}>Расшифровать</p>
+                    } else {
+                        decryptVoiceTextShow = <p>{item.voiceText}</p>
+                    }
+                }
                 
                 if (item.user === props.trueEmail) {
                     if (item.read.find(el => el.read === true && el.user !== props.trueEmail)) {
-                        readStaus = <img src='https://img.icons8.com/?size=100&id=0H26EziLCAhq&format=png&color=000000' width={30} height={30}/>
+                        readStaus = <img src='/images/two-checkmark.png' width={30} height={30}/>
                     } else {
-                        readStaus = <img src='https://img.icons8.com/?size=100&id=82769&format=png&color=000000' width={30} height={30}/>
+                        readStaus = <img src='/images/one-checkmark.png' width={30} height={30}/>
                     }
                 }
 
@@ -488,6 +567,8 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
                                 </div>
                             )}
 
+                            {decryptVoiceTextShow}
+
                             <p>{resultTime}</p>
 
                             {item.emojies === true ? <div>
@@ -540,9 +621,12 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
                             {item.controls && (
                                 <div className="message-controls">
                                     {item.user === email && (
-                                        <button className="control-btn delete-btn" onClick={async() => {
+                                        <button className="control-btn delete-btn" onClick={async(e) => {
+                                            e.stopPropagation()
                                             const messId = [item.id]
-                                            const readStatus = item.read
+                                            const oldMessages = props.messages
+                                            const resultMessages = props.messages?.filter(el => el.id !== messId[0])
+                                            props.setMessages(resultMessages)
                                             let unreadMess: any = []
                                             if (props.participantsChat) {
                                                 unreadMess = props.participantsChat.map(element => {
@@ -573,11 +657,7 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
                                             })
                                             const resultDelete = await deleteMess.text()
                                             if (resultDelete !== 'OK') {
-                                                const resultBackupMess = backUpMess(props.messages, messId)
-                                                props.setMessages(resultBackupMess)
-                                            } else {
-                                                const resultMessages = props.messages?.filter(el => el.id !== messId[0])
-                                                props.setMessages(resultMessages)
+                                                props.setMessages(oldMessages)
                                             }
                                         }}>
                                             🗑️

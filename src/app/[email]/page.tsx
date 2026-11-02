@@ -26,6 +26,7 @@ export default function UserPage() {
     const {} = useCheckPrivateKey()
     
     const { trueEmail } = useGetEmail();
+    const [banUser, setBanUser] = useState <boolean> (false)
     const [myEmail, setMyEmail] = useState<string | null>(null);
     const [mySubs, setMySubs] = useState<string[] | null>(null);
     const { trueParamEmail } = useGetTrueParamEmail();
@@ -107,74 +108,78 @@ export default function UserPage() {
         ? <img src={user.avatar} className={styles.avatar} />
         : <div className={styles.emptyAvatar}></div>;
 
-    if (user !== null && photos !== null && mySubs !== null && myEmail !== null && trueEmail !== '') {
-        mainShow = (
-            <div className={styles.profileContainer}>
-                <div className={styles.headerSection}>
-                    {avatar}
-                    {onlineShow}
-                    <div className={styles.userInfo}>
-                        {succesCopy === true ? <p>Ссылка успешно скопирована!</p> : null}
-                        <p style={{cursor: 'pointer'}} onClick={async() => {
-                            await navigator.clipboard.writeText(`http://localhost:3000/${user.email}`)
-                            setSuccesCopy(true)
-                        }}>Скопировать ссылку на профиль</p>
-                        <h3 className={styles.userEmail}>{user.email}</h3>
-                        <h2 className={styles.userName}>{user.name}</h2>
-                        <p className={styles.subCount}>Подписчики: {user.subscribes.length - 1}</p>
-                        {chatBtn}
+    if (!banUser) {
+        if (user !== null && photos !== null && mySubs !== null && myEmail !== null && trueEmail !== '') {
+            mainShow = (
+                <div className={styles.profileContainer}>
+                    <div className={styles.headerSection}>
+                        {avatar}
+                        {onlineShow}
+                        <div className={styles.userInfo}>
+                            {succesCopy === true ? <p>Ссылка успешно скопирована!</p> : null}
+                            <p style={{cursor: 'pointer'}} onClick={async() => {
+                                await navigator.clipboard.writeText(`http://localhost:3000/${user.email}`)
+                                setSuccesCopy(true)
+                            }}>Скопировать ссылку на профиль</p>
+                            <h3 className={styles.userEmail}>{user.email}</h3>
+                            <h2 className={styles.userName}>{user.name}</h2>
+                            <p className={styles.subCount}>Подписчики: {user.subscribes.length - 1}</p>
+                            {chatBtn}
+                        </div>
+                    </div>
+
+                    <div className={styles.actions}>
+                        {user.subscribes.includes(myEmail) ? 
+                            <button className={styles.secondaryBtn} onClick={async () => {
+                                const targetEmail = trueParamEmail;
+                                await fetch('http://localhost:4000/users-controller/unsub', {
+                                    method: "PATCH",
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                    },
+                                    body: JSON.stringify({ targetEmail }),
+                                    credentials: 'include',
+                                });
+                                setUser({...user, subscribes: user.subscribes.filter(el => el !== myEmail)})
+                            }}>Отписаться</button>
+                            :
+                            <button className={styles.primaryBtn} onClick={async () => {
+                                const targetEmail = trueParamEmail;
+                                const userEmail = targetEmail
+                                const type = 'sub'
+                                await fetch('http://localhost:4000/users-controller/sub', {
+                                    method: "PATCH",
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                    },
+                                    body: JSON.stringify({ targetEmail }),
+                                    credentials: 'include',
+                                });
+                                await fetch('http://localhost:4000/users-controller/new/notif', {
+                                    method: "PATCH",
+                                    headers: {
+                                        'Content-Type': 'application/json',
+                                    },
+                                    body: JSON.stringify({ userEmail, type }),
+                                    credentials: 'include',
+                                })
+                                setUser({...user, subscribes: [...user.subscribes, myEmail]})
+                            }}>Подписаться</button>
+                        }
+
+                        {userNotifShow}
+                    </div>
+
+                    <div className={styles.photosSection}>
+                        {photoShow}
                     </div>
                 </div>
-
-                <div className={styles.actions}>
-                    {user.subscribes.includes(myEmail) ? 
-                        <button className={styles.secondaryBtn} onClick={async () => {
-                            const targetEmail = trueParamEmail;
-                            await fetch('http://localhost:4000/users-controller/unsub', {
-                                method: "PATCH",
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                },
-                                body: JSON.stringify({ targetEmail }),
-                                credentials: 'include',
-                            });
-                            setUser({...user, subscribes: user.subscribes.filter(el => el !== myEmail)})
-                        }}>Отписаться</button>
-                        :
-                        <button className={styles.primaryBtn} onClick={async () => {
-                            const targetEmail = trueParamEmail;
-                            const userEmail = targetEmail
-                            const type = 'sub'
-                            await fetch('http://localhost:4000/users-controller/sub', {
-                                method: "PATCH",
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                },
-                                body: JSON.stringify({ targetEmail }),
-                                credentials: 'include',
-                            });
-                            await fetch('http://localhost:4000/users-controller/new/notif', {
-                                method: "PATCH",
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                },
-                                body: JSON.stringify({ userEmail, type }),
-                                credentials: 'include',
-                            })
-                            setUser({...user, subscribes: [...user.subscribes, myEmail]})
-                        }}>Подписаться</button>
-                    }
-
-                    {userNotifShow}
-                </div>
-
-                <div className={styles.photosSection}>
-                    {photoShow}
-                </div>
-            </div>
-        );
+            );
+        } else {
+            mainShow = <div className={styles.loader}><PulseLoader /></div>;
+        }
     } else {
-        mainShow = <div className={styles.loader}><PulseLoader /></div>;
+        mainShow = <h1>Пользователь заблокирован</h1>
     }
 
     const getUserPhotos = async () => {
@@ -210,7 +215,11 @@ export default function UserPage() {
                 if (!resultUserData) {
                     window.location.href = '/undef';
                 } else {
-                    setUser(resultUserData);
+                    if (resultUserData.status === 'Ban') {
+                        setBanUser(true)
+                    } else {
+                        setUser(resultUserData.user);
+                    }
                 }
             };
             getUserData();

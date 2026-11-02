@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { io } from "socket.io-client";
 import getUserChats from "../getChats";
 import decryptMess from "./decrpytMess";
+import { getChatsUser } from "./page";
 
 const useSocketChats = (setSocketId, setChats, setTyping, setTrueEmail, sortChats, trueEmailRef) => {
 
@@ -56,7 +57,7 @@ const useSocketChats = (setSocketId, setChats, setTyping, setTrueEmail, sortChat
                             return prevChats
                         }
                     } else {
-                        getChats()
+                        getChatsUser(trueEmailRef.current, setChats)
                         return prevChats
                     }
                 })

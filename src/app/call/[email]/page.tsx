@@ -13,6 +13,7 @@ import CallControl from "@/app/CallControl"
 import Camera from "@/app/Camera"
 import VideoFriend from "@/app/VideoFriend"
 import VideoLocal from "@/app/VideoLocal"
+import getCallStatus from "@/app/getCallStatus"
 
 const CallPage: FC = () => {
 
@@ -197,17 +198,19 @@ const CallPage: FC = () => {
     useEffect(() => {
         if (trueParamEmail !== '' && peerId !== '') {
             const getDataForCall = async () => {
-                const dataForCall = await fetch('http://localhost:4000/users-controller/data/call', {
-                    method: "POST",
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ trueParamEmail }),
-                    credentials: 'include',
-                })
-                const resultDataForCall = await dataForCall.json()
-                setCallStatus('call')   
-                const signalConnection = peer.current?.connect(resultDataForCall.friendPeer)
+                const callStatus = await getCallStatus(trueParamEmail)
+                if (callStatus === 'OK') {
+                    const dataForCall = await fetch('http://localhost:4000/users-controller/data/call', {
+                        method: "POST",
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({ trueParamEmail }),
+                        credentials: 'include',
+                    })
+                    const resultDataForCall = await dataForCall.json()
+                    setCallStatus('call')   
+                    const signalConnection = peer.current?.connect(resultDataForCall.friendPeer)
                     if (signalConnection) {
                         console.log('Connection open status:', signalConnection.open)
                         signalConnection.on('open', () => {
@@ -220,7 +223,10 @@ const CallPage: FC = () => {
                             })
                         })
                     }
+                } else {
+                    alert('Этот пользователь ограничил звонки')
                 }
+            }
             getDataForCall()
         }
     }, [trueParamEmail, peerId])

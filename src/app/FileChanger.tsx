@@ -6,6 +6,7 @@ interface FileChangerProps{
     newAva: string;
     setAva: Function;
     setNewAva: Function;
+    setCutAva: Function;
 }
 
 const FileChanger: FC <FileChangerProps> = (props) => {
@@ -15,14 +16,8 @@ const FileChanger: FC <FileChangerProps> = (props) => {
         if (avatarFile) {
             const reader = new FileReader();
             reader.onload = async (event) => {
-                const formData = new FormData()
-                formData.append('ava', avatarFile)
-                await fetch('http://localhost:4000/users-controller/new/avatar', {
-                    method: "PATCH",
-                    body: formData,
-                    credentials: 'include',
-                })
-                props.setAva('')
+                const base64 = event.target?.result as string;
+                props.setCutAva({base64: base64, fileName: avatarFile.name})
             };
             reader.readAsDataURL(avatarFile);
         }

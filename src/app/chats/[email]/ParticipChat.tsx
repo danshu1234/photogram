@@ -13,7 +13,6 @@ interface PartChatProps{
     trueEmail: string;
     trueParamEmail: string;
     messages: Message[] | null;
-    allUsers: UserInterface[];
     setEntrans: Function;
     setParticipantsChat: Function;
     setMessages: Function;
@@ -87,7 +86,7 @@ const PartChat: FC <PartChatProps> = (props) => {
                     </li>
                 })}
             </ul>
-            {props.admin.includes(props.trueEmail) ? <NameSearch allUsers={props.allUsers} type={'participAdd'} trueParamEmail={props.trueParamEmail} trueEmail={props.trueEmail} usersGroup={props.participantsChat} setParticipantsChat={props.setParticipantsChat}/> : null}
+            {props.admin.includes(props.trueEmail) ? <NameSearch type={'participAdd'} trueParamEmail={props.trueParamEmail} trueEmail={props.trueEmail} usersGroup={props.participantsChat} setParticipantsChat={props.setParticipantsChat}/> : null}
         </div>
     )
 }

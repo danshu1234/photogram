@@ -41,12 +41,13 @@ import DeleteManyMess from "../DeleteManyMess"
 import Scroll from "../Scroll"
 import PressKey from "../KeyPress"
 import MessArea from "../MessInterfaceArea"
-import { getMyBanArr, getUserPermAndSubs, zeroMess, openChat, getUsersChat, getChatId, getAllUsers, getUsers, getBanArr } from '../actionStart'
+import { getMyBanArr, getUserPermAndSubs, zeroMess, openChat, getUsersChat, getChatId, getUsers, getBanArr } from '../actionStart'
 import NameChat from "../NameChat"
 import useSocket from '../useSocket'
 import Header from "../Header"
 import Pin from "../Pin"
 import useStartAction from '../useStartAction'
+import getCallStatus from '../../getCallStatus'
 
 
 export interface SendPhoto{
@@ -74,10 +75,11 @@ const UserChat: FC = () => {
     const { trueEmail, setTrueEmail } = useGetEmail()
     const { trueParamEmail, setTrueParamEmail } = useGetTrueParamEmail()
 
+    const [banCallUsers, setBanCallUsers] = useState <string[] | null> (null)
+    const [callPerm, setCallPerm] = useState <string | null> (null)
     const [isButtonDown, setIsButtonDown] = useState <boolean> (false)
     const [deleteMess, setDeleteMess] = useState <string[] | null> (null)
     const [createVoting, setCreateVoting] = useState <boolean> (false)
-    const [allUsers, setAllUsers] = useState <UserInterface[]> ([])
     const [admin, setAdmin] = useState <string[]> ([])
     const [entrants, setEntrants] = useState <boolean> (false)
     const [participantsChat, setParticipantsChat] = useState <string[] | null> (null)
@@ -119,7 +121,7 @@ const UserChat: FC = () => {
     let messInter;
 
 
-    const {} = useStartAction(trueParamEmail, trueEmail, secretKey, setMyBanArr, setChatId, setUsersChat, setAdmin, setAllUsers, setParticipantsChat, setMessages, setUserSubs, setMySubs, setPinMess, setUserPermMess, setUsersBan)
+    const {} = useStartAction(trueParamEmail, trueEmail, secretKey, setMyBanArr, setChatId, setUsersChat, setAdmin, setParticipantsChat, setMessages, setUserSubs, setMySubs, setPinMess, setUserPermMess, setUsersBan)
     const { socketId } = useSocket(setTrueParamEmail, setTrueEmail, setMessages, decryptMess, zeroMess, setTyping)
 
 
@@ -169,7 +171,7 @@ const UserChat: FC = () => {
 
     if (participantsChat) {
         if (entrants) {
-            usersInter = <PartChat participantsChat={participantsChat} setEntrans={setEntrants} admin={admin} trueEmail={trueEmail} trueParamEmail={trueParamEmail} setParticipantsChat={setParticipantsChat} messages={messages} setMessages={setMessages} succesSend={succesSend} allUsers={allUsers}/>
+            usersInter = <PartChat participantsChat={participantsChat} setEntrans={setEntrants} admin={admin} trueEmail={trueEmail} trueParamEmail={trueParamEmail} setParticipantsChat={setParticipantsChat} messages={messages} setMessages={setMessages} succesSend={succesSend}/>
         }
     }
 
@@ -310,6 +312,25 @@ const UserChat: FC = () => {
         }
     }, [trueParamEmail])
 
+    useEffect(() => {
+        if (trueParamEmail !== '') {
+            const getCallPerm = async () => {
+                const resultCallPerm = await getCallStatus(trueParamEmail)
+                setCallPerm(resultCallPerm)
+            }
+
+            const getMyBanCallUsers = async () => {
+                const myBanCallUsers = await fetch('http://localhost:4000/users-controller/get/my/ban/call/users', {
+                    method: "GET",
+                    credentials: 'include',
+                })
+                const resultMyBanCallUsers = await myBanCallUsers.json()
+                setBanCallUsers(resultMyBanCallUsers)
+            }
+            getCallPerm()
+            getMyBanCallUsers()
+        }
+    }, [trueParamEmail])
 
     if (videoFile === null) {
         if (files.length === 0) {
@@ -335,6 +356,11 @@ const UserChat: FC = () => {
         </div>
     }
 
+    useEffect(() => {
+        console.log('MESSAGES: ')
+        console.log(messages)
+    }, [messages])
+
     if (deleteMess === null) {
         messInter = <div>
             {videoFile ? <div>
@@ -357,7 +383,7 @@ const UserChat: FC = () => {
     return (
         <div className="chat-container" onClick={clearEmojies}>
             <Call/>
-            <Header trueParamEmail={trueParamEmail} trueEmail={trueEmail} onlineStatus={onlineStatus} bonuceAction={bonuceAction} participantsChat={participantsChat} setMessages={setMessages} succesSend={succesSend} messages={messages} myBanArr={myBanArr} setMyBanArr={setMyBanArr} allUsers={allUsers} setEntrants={setEntrants} setBonuceAction={setBonuceAction}/>
+            <Header trueParamEmail={trueParamEmail} trueEmail={trueEmail} onlineStatus={onlineStatus} bonuceAction={bonuceAction} participantsChat={participantsChat} setMessages={setMessages} succesSend={succesSend} messages={messages} myBanArr={myBanArr} setMyBanArr={setMyBanArr} setEntrants={setEntrants} setBonuceAction={setBonuceAction} callPerm={callPerm} banCallUsers={banCallUsers} setBanCallUsers={setBanCallUsers}/>
 
             <div className="typing-indicator">
                 {typing && <p>{typing}</p>}

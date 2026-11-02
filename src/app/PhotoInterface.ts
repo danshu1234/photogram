@@ -12,6 +12,9 @@ interface Photo{
     commentsPerm: boolean,
     bonuce: boolean,
     pin: boolean,
+    type: string,
+    text?: string,
+    header?: string,
 }
 
 export default Photo
