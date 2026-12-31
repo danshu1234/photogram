@@ -4,9 +4,13 @@ import { ChangeEvent, FC, useState } from "react"
 
 const Reg: FC = () => {
 
+    const [newPassword, setNewPassword] = useState <string> ('')
+    const [showStatus, setShowStatus] = useState <string> ('code')
     const [sendCode, setSendCode] = useState <boolean> (false)
     const [email, setEmail] = useState <string> ('')
     const [code, setCode] = useState <string> ('')
+
+    let show;
 
     const codeSend = async () => {
         if (email !== '') {
@@ -27,27 +31,57 @@ const Reg: FC = () => {
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ email, code })
+                body: JSON.stringify({ email, code }),
+                credentials: 'include',
             })
             const resultEmailEnter = await emailEnter.text()
-            if (resultEmailEnter !== 'ERR') {
-                localStorage.setItem('photogram-enter', resultEmailEnter)
-                window.location.href='/home'
-            } else {
-                alert('Неверный код')
-            }
+            if (resultEmailEnter === 'OK') {
+                setShowStatus('passChange')
+            } 
         }
+    }
+
+    if (showStatus === 'code') {
+        if (sendCode === false) {
+            show = <div>
+                <input placeholder="Email" onChange={((event: ChangeEvent<HTMLInputElement>) => setEmail(event.target.value))} value={email}/>
+                <button onClick={codeSend}>Отправить код</button>
+            </div>
+        } else {
+            show = <div>
+                <input placeholder="Code" onChange={((event: ChangeEvent<HTMLInputElement>) => setCode(event.target.value))} value={code}/>
+                <button onClick={checkCode}>Проверить код</button>
+            </div>
+        }
+    } else {
+        show = <div>
+            <input placeholder="Пароль" onChange={((event: ChangeEvent<HTMLInputElement>) => setNewPassword(event.target.value))} value={newPassword}/>
+            <button onClick={async() => {
+                const changePass = await fetch('http://localhost:4000/authorization-controller/change/pass', {
+                    method: "POST",
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ newPassword }),
+                    credentials: 'include',
+                })
+                const resultChangePass = await changePass.json()
+                if (resultChangePass.status) {
+                    if (resultChangePass.status === 'OK') {
+                        window.location.href = '/enter'
+                    } else {
+                        alert('Пароли не должны совпадать')
+                    }
+                } else {
+                    alert(resultChangePass.message)
+                }
+            }}>Сменить пароль</button>
+        </div>
     }
 
     return (
         <div>
-            {sendCode === false ? <div>
-                <input placeholder="Email" onChange={((event: ChangeEvent<HTMLInputElement>) => setEmail(event.target.value))} value={email}/>
-                <button onClick={codeSend}>Отправить код</button>
-            </div> : <div>
-                <input placeholder="Code" onChange={((event: ChangeEvent<HTMLInputElement>) => setCode(event.target.value))} value={code}/>
-                <button onClick={checkCode}>Войти</button>
-            </div>}
+            {show}
         </div>
     )
 }

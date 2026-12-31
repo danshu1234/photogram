@@ -11,6 +11,7 @@ const getAllPhotosAndSort = async (actPhotoIndex, type, actTrueEmail, setPhotoIn
         credentials: 'include',
     })
     const resultPhotosArr = await allPhotosRes.json()
+    console.log('PHOTOS: ')
     console.log(resultPhotosArr)
     const resultNominalPhotoCount = nominalPhotoCount + resultPhotosArr.nominalPhotoCount
     let resultArr = []

@@ -46,6 +46,16 @@ const Files: FC = () => {
     let showFiles;
     let showBigPhoto;
 
+    const scrollToMess = (messId: string) => {
+        localStorage.setItem('messScrollId', messId)
+        window.location.href=`/chats/${trueParamEmail}`
+    }
+
+    useEffect(() => {
+        console.log('Files: ')
+        console.log(resultFiles)
+    }, [resultFiles])
+
     if (bigPhoto) {
         if (typeof bigPhoto === 'string') {
             showBigPhoto = <RingLoader/>
@@ -55,6 +65,7 @@ const Files: FC = () => {
                 <img src={bigPhoto.url} width={300} height={300}/>
                 <h3>{bigPhoto.user}</h3>
                 <h4>{bigPhoto.date}</h4>
+                <p onClick={() => scrollToMess(bigPhoto.messId)}>Показать в чате</p>
             </div>
         }
     }
@@ -105,6 +116,11 @@ const Files: FC = () => {
         a.click();
         URL.revokeObjectURL(url);
     }
+
+    useEffect(() => {
+        console.log('Videos: ')
+        console.log(resultVideos)
+    }, [resultVideos])
 
     if (typeFile === 'photo') {
         if (resultPhotos !== null) {
@@ -201,6 +217,7 @@ const Files: FC = () => {
                                                     }
                                                 }
                                             }}/>
+                                            <p onClick={() => scrollToMess(item.id)}>Показать в чате</p>
                                         </div>
                                     } else if (item.videoSrc !== '' && item.videoSrc !== 'loading') {
                                         return <video key={index} src={item.videoSrc} controls={true} width={200} height={200}/>
@@ -229,16 +246,37 @@ const Files: FC = () => {
                             return <li key={index} onClick={() => downloadFile(item.id)}>
                                 <img src='/images/7271005.png' width={100} height={100}/>
                                 <p>{item.text}</p>
+                                <p onClick={(e) => {
+                                    e.stopPropagation()
+                                    scrollToMess(item.id)
+                                }}>Показать в чате</p>
                             </li>
                         } else if (resultExstension === '.pdf') {
                             return <li key={index} onClick={() => downloadFile(item.id)}>
                                 <img src='/images/0xpj6n9hwyvcgr2cbtz4smr9l128iht4.png' width={100} height={100}/>
                                 <p>{item.text}</p>
+                                <p onClick={(e) => {
+                                    e.stopPropagation()
+                                    scrollToMess(item.id)
+                                }}>Показать в чате</p>
                             </li>
                         } else if (resultExstension === '.xlsx') {
                             return <li key={index} onClick={() => downloadFile(item.id)}>
                                 <img src='/images/9496502.png' width={100} height={100}/>
                                 <p>{item.text}</p>
+                                <p onClick={(e) => {
+                                    e.stopPropagation()
+                                    scrollToMess(item.id)
+                                }}>Показать в чате</p>
+                            </li>
+                        } else if (resultExstension === '.mp3') {
+                            return <li key={index} onClick={() => downloadFile(item.id)}>
+                                <img src='/images/icons8-music-mp3-50.png' width={100} height={100}/>
+                                <p>{item.text}</p>
+                                <p onClick={(e) => {
+                                    e.stopPropagation()
+                                    scrollToMess(item.id)
+                                }}>Показать в чате</p>
                             </li>
                         }
                     })}

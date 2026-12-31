@@ -199,6 +199,8 @@ const MessArea: FC <MessAreProps> = (props) => {
                     resultSrc = '/images/9496502.png'
                 } else if (item.name.endsWith('.pdf')) {
                     resultSrc = '/images/0xpj6n9hwyvcgr2cbtz4smr9l128iht4.png'
+                } else if (item.name.endsWith('mp3')) {
+                    resultSrc = '/images/icons8-music-mp3-50.png'
                 }
                 return <div key={index}>
                     <img src={resultSrc} width={60} height={60}/>

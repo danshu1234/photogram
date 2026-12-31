@@ -9,6 +9,7 @@ interface ScrollProps{
     messages: Message[] | null; 
     scrollRef: RefObject<HTMLDivElement | null>;
     isButtonDown: boolean;
+    scrollToMessage: Function;
 }
 
 const Scroll: FC <ScrollProps> = (props) => {
@@ -24,8 +25,14 @@ const Scroll: FC <ScrollProps> = (props) => {
     useEffect(() => {
         if (props.messages) {
             if (!isScrollDown) {
-                scrollDown()
-                setIsScrollDown(true)
+                const messScrollId = localStorage.getItem('messScrollId')
+                if (messScrollId) {
+                    props.scrollToMessage(messScrollId)
+                    localStorage.removeItem('messScrollId')
+                } else {
+                    scrollDown()
+                    setIsScrollDown(true)
+                }
             }
         }
     }, [props.messages])

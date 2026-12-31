@@ -402,7 +402,7 @@ const UserChat: FC = () => {
                 </ul> : <p>Ничего не найдено</p>}
             </div> : null}
 
-            <Scroll messages={messages} scrollRef={ref} isButtonDown={isButtonDown}/>
+            <Scroll messages={messages} scrollRef={ref} isButtonDown={isButtonDown} scrollToMessage={scrollToMessage}/>
 
             {timerVoice ? <p>{minutes} мин. {seconds} сек.</p> : null}
 

@@ -228,6 +228,8 @@ const MessDisplay: FC <MessDisplayProps> = (props) => {
                         resultSrc = '/images/9496502.png'
                     } else if (item.text.endsWith('.pdf')) {
                         resultSrc = '/images/0xpj6n9hwyvcgr2cbtz4smr9l128iht4.png'
+                    } else if (item.text.endsWith('.mp3')) {
+                        resultSrc = '/images/icons8-music-mp3-50.png'
                     }
                     showMess = <div onClick={async() => {
                         const messId = item.id
